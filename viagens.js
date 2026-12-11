@@ -60,12 +60,32 @@
    }
    return {dados:{...raiz,entregas,viagens:{...(raiz.viagens||{}),[chave]:{...v,status:'encerrada',timestamp_retorno:stamp,resultados}}}};
  }
+ // Cancela uma saída registrada antes da partida real, sem criar nova tentativa.
+ function cancelar(raiz,{chave,id,stamp,now,nomes,eventKey}){
+   const v=raiz?.viagens?.[chave];
+   if(!v||v.status!=='aberta'||String(v.motoboy)!==String(id))return {erro:'Esta saída não está mais aberta. Atualize a tela.'};
+   if(!eventKey||!ts(v.timestamp_saida)||now<v.timestamp_saida)return {erro:'Aguarde a sincronização dos horários e tente novamente.'};
+   const entregas={...(raiz.entregas||{})},resultados={};
+   for(const [k,m] of entries(v.entregas)){
+     const e=entregas[k];
+     if(!e||e.viagem_atual_id!==chave||String(e.motoboy)!==String(id)||H.tentativa(e)!==m.tentativa){
+       resultados[k]={status:'Retirada da viagem',motivo:'Vínculo alterado anteriormente; registro preservado'};continue;
+     }
+     if(!['Na Rota','Pendente'].includes(e.status)||H.conferida(e))return {erro:'Uma entrega desta saída já foi finalizada ou conferida. Registre o retorno normal para preservar os resultados.'};
+     let n=e.status==='Na Rota'?H.mudar(e,e,'voltar',nomesOpts(nomes),eventKey+'_voltar',stamp,now):{...e};
+     if(!n)return {erro:'Não foi possível liberar uma entrega. Nenhuma alteração foi gravada.'};
+     n=H.anotar(n,eventKey+'_viagem_cancelada',stamp,{tipo:'viagem_cancelada',viagem_id:chave,numero_saida:v.numero_saida,motoboy:String(id),nome:String(nomes[id]||'')});
+     delete n.viagem_atual_id;
+     entregas[k]=n;resultados[k]={status:'Pendente',motivo:'Saída cancelada antes da partida'};
+   }
+   return {dados:{...raiz,entregas,viagens:{...(raiz.viagens||{}),[chave]:{...v,status:'cancelada',timestamp_cancelamento:stamp,resultados}}}};
+ }
  function corrigir(raiz,{chave,esperada,saida,fim,motivo,stamp,now,eventKey}){
    const v=raiz?.viagens?.[chave];
-   if(!v||v.status!==esperada.status||v.timestamp_saida!==esperada.timestamp_saida||v.timestamp_retorno!==esperada.timestamp_retorno)return {erro:'A viagem mudou. Abra novamente.'};
+   if(!v||v.status==='cancelada'||v.status!==esperada.status||v.timestamp_saida!==esperada.timestamp_saida||v.timestamp_retorno!==esperada.timestamp_retorno)return {erro:'A viagem mudou. Abra novamente.'};
    if(!ts(saida)||dia(saida)!==v.data||saida>now||(v.status==='encerrada'&&(!ts(fim)||fim<saida||fim>now))||!String(motivo||'').trim())return {erro:'Confira os horários, a data original da saída e o motivo.'};
    if(saida===v.timestamp_saida&&(v.status!=='encerrada'||fim===v.timestamp_retorno))return {erro:'Nenhuma alteração de horário.'};
-   const outro=lista(raiz.viagens,v.motoboy).find(x=>x.chave!==chave&&ts(x.timestamp_saida)&&saida<(ts(x.timestamp_retorno)||Infinity)&&(v.status==='encerrada'?fim:Infinity)>x.timestamp_saida);
+   const outro=lista(raiz.viagens,v.motoboy).find(x=>x.chave!==chave&&x.status!=='cancelada'&&ts(x.timestamp_saida)&&saida<(ts(x.timestamp_retorno)||Infinity)&&(v.status==='encerrada'?fim:Infinity)>x.timestamp_saida);
    if(outro)return {erro:'Os horários informados se sobrepõem a outra saída deste entregador.'};
    const audit={timestamp:stamp,motivo:String(motivo).trim(),saida_anterior:v.timestamp_saida,saida_nova:saida,...(v.status==='encerrada'?{retorno_anterior:v.timestamp_retorno,retorno_novo:fim}:{})};
    const novo={...v,timestamp_saida:saida,...(v.status==='encerrada'?{timestamp_retorno:fim}:{}),correcoes:{...(v.correcoes||{}),[eventKey]:audit}};
@@ -92,7 +112,7 @@
      return r.committed?{ok:true}:{erro};
    }finally{clearTimeout(timeout);if(escuta)ref.off('value',escuta);}
  }
- const model={partida,retorno,corrigir,lista,ativa,dia,transacionar};
+ const model={partida,retorno,cancelar,corrigir,lista,ativa,dia,transacionar};
  root.GRSViagensModelo=model;
  if(typeof document==='undefined')return;
  let dados={},pronto=false,falha=false,ocupado=false,modal;
@@ -110,13 +130,14 @@
  const online=()=>GRSControle.conectado();
  function renderizar(){
    const painel=el('viagens-painel'),id=motorista();if(!painel||!validaId(id))return;
-   const v=ativa(dados,id),data=dataFiltro(),diaLista=lista(dados,id,data),n=pendentes(id).length,almoço=GRSAlmoco.ativa(id),historica=data!==hoje();
+   const v=ativa(dados,id),data=dataFiltro(),diaLista=lista(dados,id,data).filter(x=>x.status!=='cancelada'),n=pendentes(id).length,almoço=GRSAlmoco.ativa(id),historica=data!==hoje();
    const ultimo=diaLista.filter(x=>ts(x.timestamp_retorno)).sort((a,b)=>b.timestamp_retorno-a.timestamp_retorno)[0];
    const status=!pronto?(falha?'Controle de saídas indisponível':'Carregando saídas…'):v?(almoço?'Viagem aberta · em almoço':'Em viagem'):almoço?'Em almoço':'Sem viagem registrada em aberto';
-   const extra=v?`Saída nº ${v.numero_saida} · ${hh(v.timestamp_saida)} · ${entries(v.entregas).length} entregas · ${ts(v.timestamp_saida)?dur(GRSSLA.agora()-v.timestamp_saida):'—'} fora${v.data!==hoje()?' · '+esc(v.data):''}`:`${diaLista.length} saída(s) ${historica?'na data':'hoje'}${ultimo?' · Último retorno '+hh(ultimo.timestamp_retorno):''}`;
+   const extra=v?`Saída nº ${v.numero_saida} · ${hh(v.timestamp_saida)} · ${entries(v.entregas).length} entregas · ${ts(v.timestamp_saida)?dur(GRSSLA.agora()-v.timestamp_saida):'—'} fora${n?' · '+n+' pendente(s) fora da viagem':''}${v.data!==hoje()?' · '+esc(v.data):''}`:`${diaLista.length} saída(s) ${historica?'na data':'hoje'}${ultimo?' · Último retorno '+hh(ultimo.timestamp_retorno):''}`;
    const bloqueado=ocupado||!pronto||!online()||!carregouEntregas||(!v&&(almoço||!GRSAlmoco.pronto()||!n||historica));
-   painel.innerHTML=`<div class="grs-viagens-bar"><div class="grs-viagens-situacao"><span class="grs-viagens-dot ${v?'is-rota':almoço?'is-almoco':''}"></span><div><strong>${esc(status)}</strong><small>${esc(extra)}</small></div></div><div class="grs-viagens-acoes"><button type="button" class="btn btn-sm btn-custom-primary" id="viagem-acao" ${bloqueado?'disabled':''}>${v?'Registrar retorno':`Registrar saída (${n})`}</button><button type="button" class="btn btn-sm btn-outline-secondary" id="viagem-historico" ${!pronto?'disabled':''}>Histórico de saídas</button></div></div>${!pronto&&falha?'<div class="small text-muted px-3 pb-2">Não foi possível ler as viagens. Os controles individuais continuam disponíveis.</div>':''}`;
+   painel.innerHTML=`<div class="grs-viagens-bar"><div class="grs-viagens-situacao"><span class="grs-viagens-dot ${v?'is-rota':almoço?'is-almoco':''}"></span><div><strong>${esc(status)}</strong><small>${esc(extra)}</small></div></div><div class="grs-viagens-acoes"><button type="button" class="btn btn-sm btn-custom-primary" id="viagem-acao" ${bloqueado?'disabled':''}>${v?'Registrar retorno':`Registrar saída (${n})`}</button>${v?`<button type="button" class="btn btn-sm btn-outline-danger" id="viagem-cancelar" ${bloqueado?'disabled':''}>Cancelar saída</button>`:''}<button type="button" class="btn btn-sm btn-outline-secondary" id="viagem-historico" ${!pronto?'disabled':''}>Histórico de saídas</button></div></div>${!pronto&&falha?'<div class="small text-muted px-3 pb-2">Não foi possível ler as viagens. Os controles individuais continuam disponíveis.</div>':''}`;
    el('viagem-acao').onclick=()=>v?abrirRetorno(v):abrirSaida(id);
+   if(el('viagem-cancelar'))el('viagem-cancelar').onclick=()=>abrirCancelamento(v);
    el('viagem-historico').onclick=()=>abrirHistorico(id,data);
  }
  function abrir(titulo,html,rodape=''){
@@ -153,13 +174,17 @@
    selects.forEach(s=>{s.onchange=atualizar;motivo(s).oninput=atualizar;});el('viagem-entregues').onclick=()=>{selects.filter(s=>!s.value).forEach(s=>s.value='Entregue');atualizar();};el('viagem-entregues').disabled=!selects.length;atualizar();
    btn.onclick=async()=>{const decisoes={};rows.forEach(({k,e,vinculada},i)=>{const s=selects.find(s=>Number(s.dataset.i)===i);decisoes[k]=vinculada?{status:e.status,resultado:s?.value,motivo:s?motivo(s).value.trim():''}:{tipo:'desvinculada'};});if(await gravar(retorno,{chave:v.chave,id:v.motoboy,decisoes,stamp:timestampServidor(),now:GRSSLA.agora(),nomes:nomes(),eventKey:db.ref('viagens').push().key})){fechar();exibirToastConfirmacao('Retorno registrado!');}else atualizar();};
  }
+ function abrirCancelamento(v){
+   abrir('Cancelar saída · '+nomeMotoboy(v.motoboy),`<p>Cancelar a saída nº ${esc(v.numero_saida)}?</p><p class="small text-muted">As entregas ainda vinculadas voltarão para pendente, com o prazo original e sem nova tentativa. As novas entregas já pendentes e as transferidas ou reenviadas não serão alteradas. A saída ficará no histórico como cancelada e não contará no Analytics.</p><p class="small text-danger">Use somente se o motoboy ainda não saiu. Se já houve entrega confirmada ou conferida, registre o retorno normal.</p>`, '<button type="button" class="btn btn-danger" id="viagem-confirmar">Cancelar saída e liberar entregas</button>');
+   el('viagem-confirmar').onclick=async()=>{if(await gravar(cancelar,{chave:v.chave,id:v.motoboy,stamp:timestampServidor(),now:GRSSLA.agora(),nomes:nomes(),eventKey:db.ref('viagens').push().key})){fechar();exibirToastConfirmacao('Saída cancelada. Entregas liberadas!');}};
+ }
  function abrirHistorico(id,data){
-   const vs=lista(dados,id,data),enc=vs.filter(v=>ts(v.timestamp_retorno)&&ts(v.timestamp_saida));
-   abrir('Histórico de saídas · '+nomeMotoboy(id),`<div class="d-flex align-items-center gap-2 flex-wrap mb-3"><label for="viagem-data">Data</label><input type="date" class="form-control form-control-sm" style="width:auto" id="viagem-data" value="${esc(data)}"></div><p class="small text-muted mb-2">A contagem inclui somente saídas registradas por esta ferramenta, não os despachos avulsos.</p><div class="grs-viagem-resumo"><div><small>Saídas</small><strong>${vs.length}</strong></div><div><small>Entregas transportadas</small><strong>${vs.reduce((a,v)=>a+entries(v.entregas).length,0)}</strong></div><div><small>Tempo em viagens encerradas</small><strong>${esc(dur(enc.reduce((a,v)=>a+v.timestamp_retorno-v.timestamp_saida,0)))}</strong></div></div><div class="grs-viagem-lista mt-3">${vs.map((v,i)=>`<button type="button" class="grs-viagem-item grs-viagem-link" data-viagem-i="${i}"><span class="flex-grow-1"><strong>Saída nº ${v.numero_saida} · ${v.status==='aberta'?'Em andamento':'Encerrada'}</strong><small>${esc(hh(v.timestamp_saida))} → ${esc(hh(v.timestamp_retorno))} · ${entries(v.entregas).length} entregas</small></span><strong>${v.status==='encerrada'?esc(dur(v.timestamp_retorno-v.timestamp_saida)):'Ver'}</strong></button>`).join('')||'<p class="text-muted">Nenhuma saída registrada nesta data.</p>'}</div>`);
+   const vs=lista(dados,id,data),validas=vs.filter(v=>v.status!=='cancelada'),enc=validas.filter(v=>v.status==='encerrada'&&ts(v.timestamp_retorno)&&ts(v.timestamp_saida));
+   abrir('Histórico de saídas · '+nomeMotoboy(id),`<div class="d-flex align-items-center gap-2 flex-wrap mb-3"><label for="viagem-data">Data</label><input type="date" class="form-control form-control-sm" style="width:auto" id="viagem-data" value="${esc(data)}"></div><p class="small text-muted mb-2">A contagem inclui somente saídas registradas por esta ferramenta, não os despachos avulsos. Saídas canceladas aparecem abaixo, mas não contam nos totais.</p><div class="grs-viagem-resumo"><div><small>Saídas</small><strong>${validas.length}</strong></div><div><small>Entregas transportadas</small><strong>${validas.reduce((a,v)=>a+entries(v.entregas).length,0)}</strong></div><div><small>Tempo em viagens encerradas</small><strong>${esc(dur(enc.reduce((a,v)=>a+v.timestamp_retorno-v.timestamp_saida,0)))}</strong></div></div><div class="grs-viagem-lista mt-3">${vs.map((v,i)=>`<button type="button" class="grs-viagem-item grs-viagem-link" data-viagem-i="${i}"><span class="flex-grow-1"><strong>Saída nº ${v.numero_saida} · ${v.status==='aberta'?'Em andamento':v.status==='cancelada'?'Cancelada':'Encerrada'}</strong><small>${esc(hh(v.timestamp_saida))} → ${esc(hh(v.status==='cancelada'?v.timestamp_cancelamento:v.timestamp_retorno))} · ${entries(v.entregas).length} entregas</small></span><strong>${v.status==='encerrada'?esc(dur(v.timestamp_retorno-v.timestamp_saida)):'Ver'}</strong></button>`).join('')||'<p class="text-muted">Nenhuma saída registrada nesta data.</p>'}</div>`);
    el('viagem-data').onchange=e=>{if(e.target.value)abrirHistorico(id,e.target.value);};modal.querySelectorAll('[data-viagem-i]').forEach(b=>b.onclick=()=>abrirDetalhe(vs[Number(b.dataset.viagemI)],data));
  }
  function abrirDetalhe(v,data){
-   abrir('Saída nº '+v.numero_saida+' · '+nomeMotoboy(v.motoboy),`<p class="text-muted small">Saída: ${esc(dt(v.timestamp_saida))}<br>Retorno: ${esc(dt(v.timestamp_retorno))}</p><div class="grs-viagem-lista">${entries(v.entregas).map(([k,m])=>{const e=lookup(k),r=v.resultados?.[k];return `<div class="grs-viagem-item"><span class="flex-grow-1"><strong>#${esc(m.dav)} · ${esc(m.cliente)}</strong><small>${esc(m.tentativa)}ª tentativa${r?.motivo?' · '+esc(r.motivo):''}</small></span><span>${esc(r?.status||(e?.viagem_atual_id===v.chave?e.status:'Retirada da viagem'))}</span></div>`;}).join('')}</div>${entries(v.correcoes).length?`<h6 class="mt-3">Correções de horário</h6>${entries(v.correcoes).map(([,c])=>`<div class="small text-muted mb-2">${esc(dt(c.timestamp))} · ${esc(c.motivo)}<br>Saída: ${esc(dt(c.saida_anterior))} → ${esc(dt(c.saida_nova))}${c.retorno_novo?`<br>Retorno: ${esc(dt(c.retorno_anterior))} → ${esc(dt(c.retorno_novo))}`:''}</div>`).join('')}`:''}`,`<button class="btn btn-sm btn-outline-secondary" id="viagem-voltar">Voltar ao histórico</button><button class="btn btn-sm btn-custom-primary" id="viagem-corrigir" ${online()?'':'disabled'}>Corrigir horários</button>`);
+   abrir('Saída nº '+v.numero_saida+' · '+nomeMotoboy(v.motoboy),`<p class="text-muted small">Saída: ${esc(dt(v.timestamp_saida))}<br>${v.status==='cancelada'?'Cancelada em: '+esc(dt(v.timestamp_cancelamento)):'Retorno: '+esc(dt(v.timestamp_retorno))}</p><div class="grs-viagem-lista">${entries(v.entregas).map(([k,m])=>{const e=lookup(k),r=v.resultados?.[k];return `<div class="grs-viagem-item"><span class="flex-grow-1"><strong>#${esc(m.dav)} · ${esc(m.cliente)}</strong><small>${esc(m.tentativa)}ª tentativa${r?.motivo?' · '+esc(r.motivo):''}</small></span><span>${esc(r?.status||(e?.viagem_atual_id===v.chave?e.status:'Retirada da viagem'))}</span></div>`;}).join('')}</div>${entries(v.correcoes).length?`<h6 class="mt-3">Correções de horário</h6>${entries(v.correcoes).map(([,c])=>`<div class="small text-muted mb-2">${esc(dt(c.timestamp))} · ${esc(c.motivo)}<br>Saída: ${esc(dt(c.saida_anterior))} → ${esc(dt(c.saida_nova))}${c.retorno_novo?`<br>Retorno: ${esc(dt(c.retorno_anterior))} → ${esc(dt(c.retorno_novo))}`:''}</div>`).join('')}`:''}`,`<button class="btn btn-sm btn-outline-secondary" id="viagem-voltar">Voltar ao histórico</button><button class="btn btn-sm btn-custom-primary" id="viagem-corrigir" ${online()&&v.status!=='cancelada'?'':'disabled'}>Corrigir horários</button>`);
    el('viagem-voltar').onclick=()=>abrirHistorico(v.motoboy,data);el('viagem-corrigir').onclick=()=>abrirCorrecao(v,data);
  }
  function abrirCorrecao(v,data){
