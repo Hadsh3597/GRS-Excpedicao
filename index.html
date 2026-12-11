@@ -153,6 +153,55 @@
     .grs-reg-view .grs-reg-empty{border:1px dashed var(--border-color);border-radius:11px;text-align:center;padding:35px 12px;color:var(--muted-color);font-size:.83rem;background:var(--surface)}
     @media(max-width:1050px){.grs-reg-view .grs-reg-layout{grid-template-columns:minmax(0,1fr);gap:18px}}
     @media(max-width:500px){.grs-reg-view .grs-reg-header{padding:14px}.grs-reg-view .grs-reg-fields{grid-template-columns:minmax(0,1fr)}.grs-reg-view .grs-reg-card-top{flex-wrap:wrap;gap:4px}.grs-reg-view .grs-reg-dates .btn{flex:1 1 100%}}
+
+    /* Menu GRS: apresentação isolada, links e identificadores preservados. */
+    .sidebar.grs-sidebar{--nav-accent:#76263d;--nav-active-bg:#f5e8ed;--nav-active-fg:#76263d;width:252px;padding:17px 13px 12px;background:var(--surface);border-right:1px solid var(--border-color);gap:12px}
+    html[data-theme="dark"] .sidebar.grs-sidebar{--nav-accent:#e9a7bd;--nav-active-bg:#382033;--nav-active-fg:#f5c8d8;background:linear-gradient(175deg,#1b1325,#100c19);border-color:var(--border-color)}
+    .grs-sidebar .grs-sidebar-brand{padding:3px 10px 17px;border-bottom:1px solid var(--border-color);margin-bottom:14px;display:flex;justify-content:center}
+    .grs-sidebar .grs-brand-lockup{max-width:195px;width:100%;height:auto}
+    .grs-sidebar .grs-nav-group{display:flex;flex-direction:column;gap:3px;margin-bottom:16px;min-width:0}
+    .grs-sidebar .grs-nav-heading{color:var(--muted-color);font-size:.64rem;text-transform:uppercase;letter-spacing:.12em;font-weight:750;padding:0 10px 5px}
+    .sidebar.grs-sidebar .nav-link{display:flex;align-items:center;gap:10px;position:relative;min-height:39px;padding:8px 10px;margin:0;border-radius:9px;color:var(--muted-color);font-size:.79rem;font-weight:550;line-height:1.25;transition:background-color .12s,color .12s}
+    .sidebar.grs-sidebar .nav-link:hover{background:var(--primary-light);color:var(--nav-accent)}
+    .sidebar.grs-sidebar .nav-link.active{background:var(--nav-active-bg);color:var(--nav-active-fg);font-weight:700;box-shadow:inset 3px 0 0 var(--nav-accent)}
+    .grs-sidebar .grs-nav-icon,.grs-sidebar .grs-nav-driver-icon{display:grid;place-items:center;flex:0 0 25px;width:25px;height:25px;position:relative;color:inherit}
+    .grs-sidebar .grs-nav-driver-icon{background:var(--surface-2);border:1px solid var(--border-color);border-radius:7px}
+    .grs-sidebar .grs-nav-driver-icon .dot{position:absolute;right:-3px;bottom:-2px;width:9px;height:9px;border:1px solid var(--surface)}
+    .grs-sidebar .grs-nav-label{flex:1;min-width:0;overflow-wrap:anywhere}
+    .grs-sidebar .grs-nav-arrow{flex:0 0 14px;display:flex;align-items:center;opacity:0;color:inherit}
+    .grs-sidebar .nav-link.active .grs-nav-arrow,.grs-sidebar .nav-link:hover .grs-nav-arrow,.grs-sidebar .grs-sidebar-settings .grs-nav-arrow{opacity:.7}
+    .sidebar.grs-sidebar .grs-sidebar-footer{padding-top:11px;border-top:1px solid var(--border-color);background:transparent}
+    .grs-sidebar .grs-sidebar-settings{display:flex;align-items:center;gap:10px;width:100%;border:1px solid var(--border-color);background:var(--surface);color:var(--text-color);padding:10px 12px;border-radius:9px;font-weight:600;font-size:.79rem;text-align:left}
+    .grs-sidebar .grs-sidebar-settings span:nth-child(2){flex:1}
+    .grs-sidebar .grs-sidebar-settings:hover{background:var(--primary-light);color:var(--nav-accent)}
+    .grs-sidebar .copyright-text{font-size:.61rem;line-height:1.4;margin:9px 3px 0;color:var(--muted-color)}
+    .grs-sidebar a:focus-visible,.grs-sidebar button:focus-visible{outline:2px solid var(--nav-accent);outline-offset:2px}
+    @media(max-width:900px){.sidebar.grs-sidebar{width:100%;height:auto;position:relative;gap:8px;padding:12px 14px}.grs-sidebar .grs-sidebar-brand{justify-content:flex-start;padding:0 0 10px;margin-bottom:12px}.grs-sidebar .grs-brand-lockup{max-width:160px}.grs-sidebar #sidebar-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.grs-sidebar .grs-nav-group{margin-bottom:0}.sidebar.grs-sidebar .nav-link{font-size:.76rem;gap:6px;padding:7px 6px}.grs-sidebar .grs-nav-arrow{display:none}.grs-sidebar .grs-sidebar-footer{display:flex;align-items:center;gap:12px;justify-content:space-between}.grs-sidebar .grs-sidebar-settings{width:auto}.grs-sidebar .copyright-text{margin:0;text-align:right}}
+    /* Alerta de cliente: janela centralizada, com orientação em destaque. */
+    #modalAvisoAlerta{--alert-accent:#97500e;--alert-tint:#fff4e2;--alert-line:#eed5ae}
+    html[data-theme="dark"] #modalAvisoAlerta{--alert-accent:#f7bd70;--alert-tint:#2b211c;--alert-line:#60462b}
+    #modalAvisoAlerta .modal-dialog{max-width:470px}
+    #modalAvisoAlerta .grs-alert-content{border-radius:17px;overflow:hidden;border:1px solid var(--border-color);box-shadow:0 18px 60px #0004;background:var(--surface);color:var(--text-color)}
+    #modalAvisoAlerta .grs-alert-header{align-items:center;justify-content:flex-start;gap:13px;padding:20px;border-bottom:1px solid var(--alert-line);background:var(--alert-tint)}
+    .grs-alert-icon{display:grid;place-items:center;width:51px;height:51px;flex:0 0 51px;border:1px solid var(--alert-line);border-radius:13px;background:var(--surface);color:var(--alert-accent)}
+    .grs-alert-kicker{color:var(--alert-accent);font-size:.65rem;font-weight:750;letter-spacing:.1em;margin-bottom:3px}
+    #modalAvisoAlerta .modal-title{font-size:1.2rem;line-height:1.2;font-weight:750;letter-spacing:-.025em;margin:0;color:var(--text-color)}
+    .grs-alert-header p,.grs-alert-footer p{font-size:.76rem;color:var(--muted-color);margin:5px 0 0;line-height:1.45}
+    #modalAvisoAlerta .grs-alert-body{padding:20px;display:flex;flex-direction:column;gap:14px}
+    .grs-alert-client{display:flex;align-items:center;gap:11px;color:var(--muted-color);min-width:0}
+    .grs-alert-client svg{flex-shrink:0}
+    .grs-alert-label{font-size:.67rem;text-transform:uppercase;letter-spacing:.055em;font-weight:700;color:var(--muted-color);margin-bottom:4px}
+    #avisoAlertaNome{font-size:1rem;font-weight:700;color:var(--text-color);overflow-wrap:anywhere}
+    .grs-alert-message{border:1px solid var(--alert-line);border-left:3px solid var(--alert-accent);background:var(--alert-tint);border-radius:9px;padding:13px 14px}
+    .grs-alert-message .grs-alert-label{color:var(--alert-accent)}
+    #avisoAlertaTexto{font-size:.95rem;font-weight:550;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--text-color);margin:0}
+    #modalAvisoAlerta .grs-alert-footer{display:flex;flex-direction:column;gap:7px;align-items:stretch;padding:0 20px 18px;border:0}
+    #modalAvisoAlerta .grs-alert-footer>*{margin:0}
+    #modalAvisoAlerta .grs-alert-confirm{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:43px;border-radius:9px;font-size:.88rem;font-weight:650;padding:9px 12px;color:white}
+    .grs-alert-confirm span{flex:1;text-align:center}
+    .grs-alert-confirm kbd{font-size:.69rem;background:#ffffff20;color:white;border:1px solid #ffffff45;border-radius:5px;padding:3px 6px}
+    .grs-alert-footer p{text-align:center}
+    @media(max-width:480px){#modalAvisoAlerta .grs-alert-header,#modalAvisoAlerta .grs-alert-body{padding:15px}#modalAvisoAlerta .grs-alert-footer{padding:0 15px 15px}}
   </style>
 </head>
 
@@ -168,41 +217,13 @@
   </div>
 
   <div class="app-layout">
-    <aside class="sidebar p-3">
-      <div>
-        <div class="d-flex align-items-center gap-2 mb-4 pb-3 border-bottom">
-          <img class="grs-brand-lockup" src="assets/grs/GRS-EXPED-NEW.png" alt="GRS Expedição">
-        </div>
-
-        <nav class="nav nav-pills flex-column" id="sidebar-nav">
-          <a href="index.html" class="nav-link" id="nav-admin">📦 Controle de entregas</a>
-          <a href="index.html?view=avisos" class="nav-link" id="nav-avisos">🔔 Avisos</a>
-          <a href="index.html?view=ocorrencias" class="nav-link" id="nav-ocorrencias">⚠️ Ocorrências</a>
-          <a href="dashboard.html" class="nav-link" id="nav-dashboard">📊 Dashboard & Indicadores</a>
-
-          <hr class="my-3">
-          <div class="text-muted small fw-bold px-2 mb-2 text-uppercase">🛵 Entregadores</div>
-          <a href="index.html?m=1" class="nav-link d-flex align-items-center gap-2" id="nav-m1"><span
-              class="dot dot-green"></span><span class="motoboy-nome" data-motoboy-id="1">Wellington</span></a>
-          <a href="index.html?m=2" class="nav-link d-flex align-items-center gap-2" id="nav-m2"><span
-              class="dot dot-blue"></span><span class="motoboy-nome" data-motoboy-id="2">Rogerio</span></a>
-          <a href="index.html?m=3" class="nav-link d-flex align-items-center gap-2" id="nav-m3"><span
-              class="dot dot-yellow"></span><span class="motoboy-nome" data-motoboy-id="3">Giovane</span></a>
-          <a href="index.html?m=4" class="nav-link d-flex align-items-center gap-2" id="nav-m4"><span
-              class="dot dot-red"></span><span class="motoboy-nome" data-motoboy-id="4">Djavan</span></a>
-
-          <hr class="my-3">
-          <a href="index.html?view=motos" class="nav-link" id="nav-motos">🏍️ Controle de motos</a>
-          <hr class="my-3">
-          <a href="index.html?view=conferencia" class="nav-link" id="nav-conferencia">📋 Conferência de Notas</a>
-          <a href="index.html?view=davs-abertas" class="nav-link" id="nav-davs-abertas">📂 DAV's abertas</a>
-        </nav>
+    <aside class="sidebar grs-sidebar" aria-label="Menu lateral">
+      <div class="grs-sidebar-scroll">
+        <div class="grs-sidebar-brand"><img class="grs-brand-lockup" src="assets/grs/GRS-EXPED-NEW.png" alt="GRS Expedição"></div>
+        <nav class="nav nav-pills flex-column" id="sidebar-nav" aria-label="Navegação principal"><div class="grs-nav-group"><div class="grs-nav-heading">Operação</div><a href="index.html" class="nav-link" id="nav-admin"><span class="grs-nav-icon"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7 12 2l9 5v10l-9 5-9-5V7Zm0 0 9 5 9-5M12 12v10M7.5 4.5l9 5"/></svg></span><span class="grs-nav-label">Controle de entregas</span><span class="grs-nav-arrow"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></a><a href="index.html?view=avisos" class="nav-link" id="nav-avisos"><span class="grs-nav-icon"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></span><span class="grs-nav-label">Avisos</span><span class="grs-nav-arrow"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></a><a href="index.html?view=ocorrencias" class="nav-link" id="nav-ocorrencias"><span class="grs-nav-icon"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 4.4 2.2 18a2 2 0 0 0 1.7 3h16.2a2 2 0 0 0 1.7-3L13.7 4.4a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4m0 4h.01"/></svg></span><span class="grs-nav-label">Ocorrências</span><span class="grs-nav-arrow"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></a><a href="dashboard.html" class="nav-link" id="nav-dashboard"><span class="grs-nav-icon"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M7 16v-4m5 4V7m5 9v-6"/></svg></span><span class="grs-nav-label">Dashboard & Indicadores</span><span class="grs-nav-arrow"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></a></div><div class="grs-nav-group"><div class="grs-nav-heading">Entregadores</div><a href="index.html?m=1" class="nav-link grs-nav-driver" id="nav-m1"><span class="grs-nav-driver-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path d="m15 6 3 11M6 17l4-8 5 8H6m3-8H6m9-3h3"/></svg><span class="dot dot-green"></span></span><span class="motoboy-nome grs-nav-label" data-motoboy-id="1">Wellington</span><span class="grs-nav-arrow"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></a><a href="index.html?m=2" class="nav-link grs-nav-driver" id="nav-m2"><span class="grs-nav-driver-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path d="m15 6 3 11M6 17l4-8 5 8H6m3-8H6m9-3h3"/></svg><span class="dot dot-blue"></span></span><span class="motoboy-nome grs-nav-label" data-motoboy-id="2">Rogerio</span><span class="grs-nav-arrow"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></a><a href="index.html?m=3" class="nav-link grs-nav-driver" id="nav-m3"><span class="grs-nav-driver-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path d="m15 6 3 11M6 17l4-8 5 8H6m3-8H6m9-3h3"/></svg><span class="dot dot-yellow"></span></span><span class="motoboy-nome grs-nav-label" data-motoboy-id="3">Giovane</span><span class="grs-nav-arrow"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></a><a href="index.html?m=4" class="nav-link grs-nav-driver" id="nav-m4"><span class="grs-nav-driver-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path d="m15 6 3 11M6 17l4-8 5 8H6m3-8H6m9-3h3"/></svg><span class="dot dot-red"></span></span><span class="motoboy-nome grs-nav-label" data-motoboy-id="4">Djavan</span><span class="grs-nav-arrow"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></a></div><div class="grs-nav-group"><div class="grs-nav-heading">Frota</div><a href="index.html?view=motos" class="nav-link" id="nav-motos"><span class="grs-nav-icon"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path d="m15 6 3 11M6 17l4-8 5 8H6m3-8H6m9-3h3"/></svg></span><span class="grs-nav-label">Controle de motos</span><span class="grs-nav-arrow"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></a></div><div class="grs-nav-group"><div class="grs-nav-heading">Financeiro</div><a href="index.html?view=conferencia" class="nav-link" id="nav-conferencia"><span class="grs-nav-icon"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="18" rx="2"/><rect x="9" y="2" width="6" height="4" rx="1"/><path d="m8 13 2 2 5-5m-7 9h8"/></svg></span><span class="grs-nav-label">Conferência de Notas</span><span class="grs-nav-arrow"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></a><a href="index.html?view=davs-abertas" class="nav-link" id="nav-davs-abertas"><span class="grs-nav-icon"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10H3V7Z"/><path d="M3 11h18"/></svg></span><span class="grs-nav-label">DAV's abertas</span><span class="grs-nav-arrow"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></a></div></nav>
       </div>
-
-      <div class="pt-3 border-top">
-        <button class="btn btn-outline-secondary w-100" data-bs-toggle="modal" data-bs-target="#modalConfiguracoes">
-          ⚙️ Configurações
-        </button>
+      <div class="grs-sidebar-footer">
+        <button type="button" class="grs-sidebar-settings" data-bs-toggle="modal" data-bs-target="#modalConfiguracoes"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="var(--surface)"/><circle cx="15" cy="12" r="2" fill="var(--surface)"/><circle cx="8" cy="17" r="2" fill="var(--surface)"/></svg><span>Configurações</span><span class="grs-nav-arrow"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></button>
         <div class="copyright-text">© 2026 GRS LAB. Todos os direitos reservados.</div>
       </div>
     </aside>
@@ -455,22 +476,20 @@
     </main>
   </div>
 
-  <div class="modal fade" id="modalAvisoAlerta" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false">
-    <div class="modal-dialog">
-      <div class="modal-content">
-        <div class="modal-header bg-warning">
-          <h5 class="modal-title fw-bold">⚠️ Aviso encontrado para este cliente!</h5>
+  <div class="modal fade" id="modalAvisoAlerta" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false" aria-labelledby="grs-aviso-title" aria-describedby="avisoAlertaTexto">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-content grs-alert-content">
+        <div class="modal-header grs-alert-header">
+          <div class="grs-alert-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></div>
+          <div><div class="grs-alert-kicker">ATENÇÃO NO CADASTRO</div><h5 class="modal-title" id="grs-aviso-title">Aviso para este cliente</h5><p>Leia a orientação antes de continuar.</p></div>
         </div>
-        <div class="modal-body">
-          <p class="mb-1"><span class="text-muted small">Nome cadastrado:</span><br><span class="fw-bold fs-5"
-              id="avisoAlertaNome"></span></p>
-          <hr class="my-2">
-          <p class="mb-1 text-muted small">Aviso:</p>
-          <p class="fw-bold mb-0" id="avisoAlertaTexto"></p>
+        <div class="modal-body grs-alert-body">
+          <div class="grs-alert-client"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg><div><div class="grs-alert-label">Nome cadastrado no aviso</div><div id="avisoAlertaNome"></div></div></div>
+          <div class="grs-alert-message"><div class="grs-alert-label">Orientação da equipe</div><p id="avisoAlertaTexto"></p></div>
         </div>
-        <div class="modal-footer">
-          <button class="btn btn-custom-primary w-100 fw-bold" id="btnConfirmarAvisoAlerta">✅ Confirmar e
-            Fechar</button>
+        <div class="modal-footer grs-alert-footer">
+          <button type="button" class="btn btn-custom-primary grs-alert-confirm" id="btnConfirmarAvisoAlerta"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg><span>Entendi, continuar</span><kbd>Enter ↵</kbd></button>
+          <p>Pressione Enter para fechar este aviso.</p>
         </div>
       </div>
     </div>
@@ -794,7 +813,7 @@
   <script src="historico.js?v=4.3-encerramento"></script>
   <script src="almoco.js?v=2.1-saida-corrigida"></script>
   <script src="sla.js?v=5.6-inclusao"></script>
-  <script src="app.js?v=39-avisos-ocorrencias"></script>
+  <script src="app.js?v=40-menu-aviso-enter"></script>
   <script src="viagens.js?v=1.3-inclusao"></script>
   <script src="controle.js?v=5.5-sem-duplicidade"></script>
 </body>

@@ -88,6 +88,9 @@ let vendedorFocusIndex = -1;
 let filaAvisos = [];
 let avisosExibidos = new Set();
 let modalAvisoInstance = null;
+let avisoAlertaFase = "fechado";
+let avisoFecharAoAbrir = false;
+let avisoEnterPressionado = false;
 
 const NOMES_MOTOBOYS_PADRAO = {
   "1": { nome: "Wellington", cor: "#198754" },
@@ -1010,12 +1013,54 @@ function checarAvisosCliente(input) {
 
 function exibirProximoAviso() {
   const modal = elemento("modalAvisoAlerta");
-  if (!modal || modal.classList.contains("show") || !filaAvisos.length) return;
+  if (!modal || avisoAlertaFase !== "fechado" || !filaAvisos.length) return;
   const a = filaAvisos.shift();
   elemento("avisoAlertaNome").textContent = a.nome;
   elemento("avisoAlertaTexto").textContent = a.aviso;
   modalAvisoInstance = bootstrap.Modal.getOrCreateInstance(modal);
+  avisoAlertaFase = "abrindo";
+  avisoFecharAoAbrir = false;
   modalAvisoInstance.show();
+}
+
+function confirmarAvisoAlerta() {
+  if (avisoAlertaFase === "abrindo") { avisoFecharAoAbrir = true; return; }
+  if (avisoAlertaFase !== "aberto") return;
+  avisoAlertaFase = "fechando";
+  modalAvisoInstance?.hide();
+}
+
+function inicializarAlertaAviso() {
+  const modal = elemento("modalAvisoAlerta");
+  const botao = elemento("btnConfirmarAvisoAlerta");
+  if (!modal || !botao) return;
+  botao.onclick = confirmarAvisoAlerta;
+  modal.addEventListener("shown.bs.modal", () => {
+    avisoAlertaFase = "aberto";
+    if (avisoFecharAoAbrir) confirmarAvisoAlerta();
+    else botao.focus({preventScroll:true});
+  });
+  modal.addEventListener("hidden.bs.modal", () => {
+    avisoAlertaFase = "fechado";
+    avisoFecharAoAbrir = false;
+    if (filaAvisos.length) exibirProximoAviso();
+    else if (!elemento("view-admin")?.classList.contains("d-none")) elemento("cliente")?.focus({preventScroll:true});
+  });
+  // Captura antes dos atalhos globais e da submissão implícita do formulário.
+  document.addEventListener("keydown", e => {
+    if (e.key !== "Enter" || (avisoAlertaFase === "fechado" && !(e.repeat && avisoEnterPressionado))) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (e.repeat || e.isComposing) return;
+    avisoEnterPressionado = true;
+    confirmarAvisoAlerta();
+  }, true);
+  document.addEventListener("keyup", e => {
+    if (e.key === "Enter" && avisoEnterPressionado) {
+      avisoEnterPressionado = false;
+      e.preventDefault(); e.stopImmediatePropagation();
+    }
+  }, true);
+  window.addEventListener("blur", () => { avisoEnterPressionado = false; });
 }
 
 /* VENDEDORES */
@@ -1990,7 +2035,7 @@ document.addEventListener("DOMContentLoaded", () => {
   atualizarNomesMotoboysUI();
   inicializarNavegacao();
 
-  elemento("btnConfirmarAvisoAlerta").onclick = () => { modalAvisoInstance?.hide(); setTimeout(exibirProximoAviso, 300); };
+  inicializarAlertaAviso();
   GRSControle.iniciar();
   iniciarAlmoco();
   GRSViagens.iniciar();
