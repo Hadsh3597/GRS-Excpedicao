@@ -1336,48 +1336,81 @@ function obterKmAtual(m) {
   return valores.length?Math.max(...valores):0;
 }
 
+let frotaDetalheId = null, frotaAba = "resumo";
+function dadosFrota(m,mes) {
+  const combustiveis=obterAbastecimentosMoto(m,mes), manutencoes=obterManutencoes(m.placa,mes);
+  return {m,combustiveis,manutencoes,comb:somar(combustiveis),man:somar(manutencoes),media:calcularMedia(combustiveis),km:obterKmAtual(m)};
+}
+function periodoFrota(mes) {return mes?`${mes.slice(5,7)}/${mes.slice(0,4)}`:"Todo o histórico";}
+function consumoFrota(v){return v?`${v.toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2})} km/L`:"—";}
 function renderizarMotos() {
-  const c=elemento("lista-motos");
+  const c=elemento("lista-motos"), filtro=elemento("filtro-mes-motos");
+  if(!c||!filtro)return;
+  if(!filtro.dataset.inicializado){filtro.value=hojeISO().slice(0,7);filtro.dataset.inicializado="1";}
+  if(!carregouMotos||!carregouLancamentos){c.innerHTML='<div class="frota-empty">Carregando motos...</div>';return;}
+  const mes=filtro.value, dados=motos.map(m=>dadosFrota(m,mes));
+  // Totais incluem lançamentos históricos sem vínculo atual, sem contar a mesma despesa duas vezes.
+  const periodo=aplicarFiltroMes(window.motoLancamentosGlobais,mes);
+  const comb=somar(periodo.filter(x=>x.tipo==="combustivel")), man=somar(periodo.filter(x=>x.tipo==="manutencao"));
+  const vinculados=new Set(dados.flatMap(d=>[...d.combustiveis,...d.manutencoes]));
+  const outros=periodo.filter(x=>!vinculados.has(x));
+  const outrosComb=somar(outros.filter(x=>x.tipo==="combustivel")), outrosMan=somar(outros.filter(x=>x.tipo==="manutencao"));
+  elemento("frota-total").textContent=formatarMoeda(comb+man);
+  elemento("frota-combustivel").textContent=formatarMoeda(comb);
+  elemento("frota-manutencao").textContent=formatarMoeda(man);
+  elemento("frota-contagem").textContent=`${motos.filter(m=>!ehMotoReserva(m)).length} vinculadas · ${motos.filter(ehMotoReserva).length} reserva`;
+  elemento("frota-periodo").textContent=periodoFrota(mes);
+  const placas=elemento("frota-placas"); if(placas)placas.innerHTML=motos.map(m=>`<option value="${escaparHTML(m.placa)}">${escaparHTML(nomeVinculo(m))}</option>`).join("");
   c.innerHTML="";
-  if(!carregouMotos||!carregouLancamentos)return c.innerHTML=`<div class="col-12 text-center text-muted py-5">Carregando motos...</div>`;
-  const mes=valorElemento("filtro-mes-motos");
-
-  motos.forEach((m,index)=>{
-    const nome=nomeVinculo(m);
-    const combustiveis=obterAbastecimentosMoto(m,mes);
-    const manutencoes=obterManutencoes(m.placa,mes);
-    const media=calcularMedia(combustiveis);
-    const km=obterKmAtual(m);
-    const col=document.createElement("div");
-    col.className="col-12 col-lg-6";
-    col.innerHTML=`<div class="moto-card p-3 h-100">
-      <div class="moto-card-header mb-3"><div><h5 class="m-0 fw-bold text-custom-primary">${escaparHTML(nome)}</h5>
-      <div class="text-muted small">Placa: <strong>${escaparHTML(m.placa)}</strong></div></div>
-      <span class="badge bg-secondary moto-badge">${km?km.toLocaleString("pt-BR")+" km":"Sem KM"}</span></div>
-      <div class="row g-2 mb-3">
-        <div class="col-6"><div class="moto-metric"><div class="moto-metric-label">Combustível ${mes?"no mês":"total"}</div>
-        <div class="moto-metric-value text-success">${formatarMoeda(somar(combustiveis))}</div><small class="text-muted">${ehMotoReserva(m)?"Placa: "+escaparHTML(m.placa):"Motoboy: "+escaparHTML(nome)}</small></div></div>
-        <div class="col-6"><div class="moto-metric"><div class="moto-metric-label">Manutenção ${mes?"no mês":"total"}</div>
-        <div class="moto-metric-value text-danger">${formatarMoeda(somar(manutencoes))}</div><small class="text-muted">Placa: ${escaparHTML(m.placa)}</small></div></div>
-        <div class="col-6"><div class="moto-metric"><div class="moto-metric-label">Média geral</div><div class="moto-metric-value">${media.geral?media.geral.toFixed(2)+" km/L":"-"}</div></div></div>
-        <div class="col-6"><div class="moto-metric"><div class="moto-metric-label">Última média</div><div class="moto-metric-value">${media.ultima?media.ultima.toFixed(2)+" km/L":"-"}</div></div></div>
-      </div>
-      <div class="small text-muted mb-3">Último abastecimento: ${combustiveis[0]?formatarDataCompleta(combustiveis[0].data)+" - "+formatarMoeda(combustiveis[0].valor):"Nenhum"}
-      <br>Última manutenção: ${manutencoes[0]?formatarDataCompleta(manutencoes[0].data)+" - "+escaparHTML(manutencoes[0].descricao):"Nenhuma"}</div>
-      <div class="d-flex flex-wrap gap-2">
-        <button class="btn btn-sm btn-custom-primary editar">✏️ Editar</button>
-        <button class="btn btn-sm btn-success abastecer">⛽ Abastecer</button>
-        <button class="btn btn-sm btn-warning manutencao">🔧 Manutenção</button>
-        <button class="btn btn-sm btn-outline-success hist-comb">Histórico combustível</button>
-        <button class="btn btn-sm btn-outline-warning hist-man">Histórico manutenção</button>
-      </div></div>`;
+  dados.forEach((d,index)=>{
+    const m=d.m, nome=nomeVinculo(m), col=document.createElement("article");
+    const cor=nomesMotoboys[m.motoboyId]?.cor||"#8792a2";
+    col.className="frota-card"; col.style.setProperty("--driver-color",/^#[0-9a-f]{3,8}$/i.test(cor)?cor:"#8792a2");
+    col.innerHTML=`<div class="frota-card-top"><div class="frota-card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path d="m15 6 3 11M6 17l4-8 5 8H6m3-8H6m9-3h3"/></svg></div><div class="frota-card-name"><h3>${escaparHTML(nome)}</h3><small>${escaparHTML(m.placa)} · ${d.km?d.km.toLocaleString("pt-BR")+" km":"Sem KM"}</small></div><div class="dropdown"><button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="dropdown" aria-label="Ações de ${escaparHTML(nome)}">⋮</button><ul class="dropdown-menu dropdown-menu-end"><li><button class="dropdown-item editar" type="button">Editar vínculo e placa</button></li><li><button class="dropdown-item manutencao" type="button">Lançar manutenção</button></li></ul></div></div>
+    <div class="frota-card-metrics"><div><span>Combustível</span><strong>${formatarMoeda(d.comb)}</strong></div><div><span>Manutenção</span><strong>${formatarMoeda(d.man)}</strong></div><div><span>Custo total</span><strong>${formatarMoeda(d.comb+d.man)}</strong></div></div>
+    <div class="frota-card-footer"><small>Consumo estimado: <strong>${consumoFrota(d.media.geral)}</strong></small><button type="button" class="frota-link detalhes">Ver detalhes ›</button></div>`;
     col.querySelector(".editar").onclick=()=>editarMoto(index);
-    col.querySelector(".abastecer").onclick=()=>abrirModalAbastecimento(index);
     col.querySelector(".manutencao").onclick=()=>abrirModalManutencao(index);
-    col.querySelector(".hist-comb").onclick=()=>abrirHistoricoCombustivel(index);
-    col.querySelector(".hist-man").onclick=()=>abrirHistoricoManutencao(index);
+    col.querySelector(".detalhes").onclick=()=>abrirDetalhesMoto(index);
     c.appendChild(col);
   });
+  const comparativo=dados.map(d=>({...d,nome:nomeVinculo(d.m)}));
+  if(outrosComb||outrosMan)comparativo.push({nome:"Sem vínculo atual",comb:outrosComb,man:outrosMan});
+  const max=Math.max(0,...comparativo.map(d=>Math.max(0,d.comb)+Math.max(0,d.man)));
+  elemento("frota-grafico").innerHTML=comparativo.map(d=>`<div class="frota-bar-row"><div class="frota-bar-label"><span>${escaparHTML(d.nome)}</span><strong>${formatarMoeda(d.comb+d.man)}</strong></div><div class="frota-bar-track" aria-label="${escaparHTML(d.nome)}: combustível ${formatarMoeda(d.comb)}, manutenção ${formatarMoeda(d.man)}"><span style="width:${max?Math.max(0,d.comb)/max*100:0}%"></span><span style="width:${max?Math.max(0,d.man)/max*100:0}%"></span></div></div>`).join("");
+  if(elemento("modalDetalhesMoto")?.classList.contains("show"))renderizarDetalhesMoto();
+}
+function abrirDetalhesMoto(index){
+  const m=motos[index];if(!m)return;frotaDetalheId=m.id;frotaAba="resumo";renderizarDetalhesMoto();
+  bootstrap.Modal.getOrCreateInstance(elemento("modalDetalhesMoto")).show();
+}
+function selecionarAbaFrota(aba){if(!["resumo","manutencao","combustivel"].includes(aba))return;frotaAba=aba;renderizarDetalhesMoto();}
+function renderizarDetalhesMoto(){
+  const m=motos.find(x=>x.id===frotaDetalheId);if(!m)return;
+  const mes=valorElemento("filtro-mes-motos"), d=dadosFrota(m,mes), c=elemento("frota-detalhe-conteudo");
+  elemento("frota-detalhe-titulo").textContent=nomeVinculo(m);
+  elemento("frota-detalhe-sub").textContent=`${m.placa} · ${d.km?d.km.toLocaleString("pt-BR")+" km":"Sem KM"} · ${periodoFrota(mes)}`;
+  document.querySelectorAll("[data-frota-tab]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.frotaTab===frotaAba)));
+  if(frotaAba==="resumo"){
+    const ultima=d.manutencoes[0];
+    c.innerHTML='<div class="frota-detail-grid">'+[["Custo total",formatarMoeda(d.comb+d.man)],["Combustível",formatarMoeda(d.comb)],["Manutenção",formatarMoeda(d.man)],["Consumo estimado",consumoFrota(d.media.geral)],["Último consumo estimado",consumoFrota(d.media.ultima)],["Última manutenção no período",ultima?formatarDataCompleta(ultima.data):"—"]].map(([k,v])=>`<div class="frota-detail-metric"><span>${escaparHTML(k)}</span><strong>${escaparHTML(v)}</strong></div>`).join("")+'</div><p class="frota-muted mt-3 mb-0">O consumo é uma estimativa baseada nos registros de quilometragem e litros.</p>';return;
+  }
+  const fuel=frotaAba==="combustivel", lista=fuel?d.combustiveis:d.manutencoes;
+  c.innerHTML=fuel?'<div class="frota-info">Abastecimentos importados pela planilha · somente consulta</div>':'<div class="frota-info">Manutenções realizadas · vinculadas à placa</div>';
+  if(!lista.length){c.insertAdjacentHTML("beforeend",'<div class="frota-empty">Nenhum registro no período selecionado.</div>');return;}
+  lista.forEach(x=>{
+    const card=document.createElement("div");card.className="frota-record";
+    const info=fuel?`${numeroSeguro(x.litros).toLocaleString("pt-BR")} L · ${numeroSeguro(x.km).toLocaleString("pt-BR")} km`:`${numeroSeguro(x.km).toLocaleString("pt-BR")} km`;
+    card.innerHTML=`<div><strong>${escaparHTML(fuel?formatarDataCompleta(x.data):x.descricao||"Manutenção")}</strong><p>${escaparHTML(fuel?info:formatarDataCompleta(x.data)+" · "+info)}</p>${x.observacao?`<p>${escaparHTML(x.observacao)}</p>`:""}</div><div class="frota-record-right"><strong>${formatarMoeda(x.valor)}</strong>${fuel?"":'<div><button class="btn btn-sm btn-outline-danger mt-2" type="button">Excluir</button></div>'}</div>`;
+    if(!fuel)card.querySelector("button").onclick=async e=>{const key=x.firebaseKey||x.id;if(!key||!confirm("Excluir esta manutenção?"))return;const btn=e.currentTarget;btn.disabled=true;try{await excluirLancamentoManutencaoFrota(key);}catch(err){console.error(err);alert("Não foi possível excluir a manutenção.");btn.disabled=false;}};
+    c.appendChild(card);
+  });
+}
+async function excluirLancamentoManutencaoFrota(key){
+  // Revalida o tipo atual antes de remover: abastecimentos permanecem somente leitura.
+  const item=window.motoLancamentosGlobais.find(x=>String(x.firebaseKey||x.id)===String(key));
+  if(!item||item.tipo!=="manutencao")return;
+  await dbRefMotoLancamentos.child(String(key)).remove();exibirToastConfirmacao("✅ Lançamento excluído!");
 }
 
 function editarMoto(index) {

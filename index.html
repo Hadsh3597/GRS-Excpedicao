@@ -202,6 +202,18 @@
     .grs-alert-confirm kbd{font-size:.69rem;background:#ffffff20;color:white;border:1px solid #ffffff45;border-radius:5px;padding:3px 6px}
     .grs-alert-footer p{text-align:center}
     @media(max-width:480px){#modalAvisoAlerta .grs-alert-header,#modalAvisoAlerta .grs-alert-body{padding:15px}#modalAvisoAlerta .grs-alert-footer{padding:0 15px 15px}}
+
+    /* Frota: estilos exclusivos do módulo e de suas janelas. */
+    .grs-frota,.grs-frota-modal{--frota-accent:#76263d;--frota-fuel:#9b3150;--frota-maint:#b56a17;--frota-tint:#f8eef2;color:var(--text-color)}
+    html[data-theme="dark"] :is(.grs-frota,.grs-frota-modal){--frota-accent:#efb2c6;--frota-fuel:#bd587b;--frota-maint:#e4a54d;--frota-tint:#342031}
+    .grs-frota .frota-header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:20px;background:var(--surface);border:1px solid var(--border-color);border-radius:14px;margin-bottom:16px}
+    .frota-header-icon{display:grid;place-items:center;width:50px;height:50px;flex:0 0 50px;background:var(--frota-tint);color:var(--frota-accent);border-radius:13px}.frota-header-icon svg{width:26px;height:26px}
+    .frota-heading{flex:1;min-width:160px}.frota-kicker{font-size:.65rem;font-weight:750;letter-spacing:.1em;color:var(--muted-color)}.grs-frota h1{font-size:1.5rem;letter-spacing:-.035em;font-weight:750;margin:2px 0}.grs-frota p{font-size:.77rem;color:var(--muted-color);margin:0}.frota-tools{display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap}.frota-tools label{font-size:.69rem;color:var(--muted-color);font-weight:650}.frota-tools input{min-height:38px;font-size:.82rem;border-radius:8px}.frota-tools .btn{display:inline-flex;align-items:center;gap:7px;min-height:38px;font-size:.8rem;font-weight:650;border-radius:8px}.frota-tools svg{width:16px;height:16px}
+    .frota-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:23px}.frota-kpi{padding:16px;border:1px solid var(--border-color);border-radius:13px;background:var(--surface);min-width:0}.frota-kpi.total{border-top:3px solid var(--frota-fuel)}.frota-kpi>div{display:flex;justify-content:space-between;align-items:center;gap:6px;color:var(--muted-color);font-size:.8rem}.frota-kpi svg{color:var(--frota-accent);width:18px;flex-shrink:0}.frota-kpi strong{display:block;font-size:clamp(1.1rem,2vw,1.65rem);font-weight:750;letter-spacing:-.035em;overflow-wrap:anywhere;margin:7px 0 2px;font-variant-numeric:tabular-nums}.frota-kpi small,.frota-muted{font-size:.73rem;color:var(--muted-color)}
+    .frota-section{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}.grs-frota h2{font-size:1.03rem;font-weight:750;margin:0 0 3px}.frota-tag{font-size:.72rem;color:var(--muted-color);border:1px solid var(--border-color);background:var(--surface);padding:5px 9px;border-radius:8px}.frota-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.frota-card{background:var(--surface);border:1px solid var(--border-color);border-left:3px solid var(--driver-color);border-radius:12px;padding:14px;min-width:0}.frota-card-top{display:flex;align-items:center;gap:10px}.frota-card-icon{display:grid;place-items:center;width:40px;height:40px;flex:0 0 40px;background:var(--surface-2);border-radius:10px;color:var(--driver-color)}.frota-card-name{min-width:0;flex:1}.frota-card-name h3{font-size:1rem;font-weight:750;margin:0 0 3px;overflow-wrap:anywhere}.frota-card-name small{font-size:.73rem;color:var(--muted-color)}.frota-card-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0;padding:12px 0;border-block:1px solid var(--border-color)}.frota-card-metrics span,.frota-detail-metric span{display:block;font-size:.71rem;color:var(--muted-color);margin-bottom:4px}.frota-card-metrics strong{font-size:.92rem;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.frota-card-metrics>div:last-child strong{color:var(--frota-accent)}.frota-card-footer{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap}.frota-card-footer small{font-size:.73rem;color:var(--muted-color)}.frota-link{border:0;background:none;color:var(--frota-accent);font-size:.8rem;font-weight:700;padding:5px 0}.frota-link:hover{text-decoration:underline}.frota-card .dropdown-menu{background:var(--surface);border-color:var(--border-color)}.frota-card .dropdown-item{color:var(--text-color);font-size:.82rem}.frota-card .dropdown-item:hover{background:var(--surface-2)}
+    .frota-comparativo{margin-top:20px;border:1px solid var(--border-color);border-radius:13px;background:var(--surface);padding:18px}.frota-legend{display:flex;gap:12px;flex-wrap:wrap;font-size:.73rem;color:var(--muted-color)}.frota-legend span{display:flex;gap:5px;align-items:center}.frota-legend i{height:9px;width:9px;border-radius:2px;background:var(--frota-fuel)}.frota-legend span+span i{background:var(--frota-maint)}.frota-bar-row{margin:12px 0}.frota-bar-label{display:flex;justify-content:space-between;gap:8px;font-size:.82rem;margin-bottom:5px}.frota-bar-track{display:flex;height:12px;background:var(--surface-2);border-radius:5px;overflow:hidden}.frota-bar-track span{height:100%;background:var(--frota-fuel)}.frota-bar-track span+span{background:var(--frota-maint)}.frota-footnote{padding-top:8px;font-size:.7rem!important}.frota-empty{grid-column:1/-1;padding:28px;text-align:center;color:var(--muted-color);border:1px dashed var(--border-color);border-radius:10px;font-size:.82rem}
+    .grs-frota-modal .modal-content{background:var(--surface);color:var(--text-color);border:1px solid var(--border-color);border-radius:14px}.grs-frota-modal .modal-header,.grs-frota-modal .modal-footer{border-color:var(--border-color)}.grs-frota-modal .modal-title{font-weight:750}.grs-frota-modal .frota-tabs{display:flex;gap:5px;padding:4px;background:var(--surface-2);border-radius:9px;margin-bottom:15px;flex-wrap:wrap}.frota-tabs button{flex:1 1 auto;background:none;border:1px solid transparent;border-radius:7px;padding:8px;color:var(--muted-color);font-size:.8rem;font-weight:650}.frota-tabs button[aria-pressed="true"]{background:var(--surface);color:var(--frota-accent);border-color:var(--border-color)}.frota-detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.frota-detail-metric,.frota-record{padding:13px;border:1px solid var(--border-color);border-radius:9px;background:var(--surface)}.frota-detail-metric strong{font-size:1.08rem;overflow-wrap:anywhere}.frota-record{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:8px;overflow-wrap:anywhere}.frota-record strong{font-size:.9rem}.frota-record p{font-size:.76rem;color:var(--muted-color);margin:4px 0 0;white-space:pre-wrap}.frota-record .frota-record-right{text-align:right;flex-shrink:0}.frota-info{padding:10px 12px;background:var(--frota-tint);color:var(--frota-accent);border-radius:8px;font-size:.78rem;margin-bottom:14px}.grs-frota-modal .form-control,.grs-frota-modal .form-select{border-radius:8px}
+    @media(max-width:1050px){.frota-grid{grid-template-columns:minmax(0,1fr)}}@media(max-width:600px){.grs-frota .frota-header{padding:14px}.frota-tools{width:100%}.frota-kpis{grid-template-columns:minmax(0,1fr);gap:8px}.frota-kpi{padding:12px}.frota-card{padding:12px}.frota-card-metrics strong{font-size:.8rem}.frota-comparativo{padding:13px}}
   </style>
 </head>
 
@@ -395,24 +407,19 @@
 
       <div id="view-ocorrencias" class="d-none grs-reg-view"><header class="grs-reg-header"><div class="grs-reg-icon alert"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 4.4 2.2 18a2 2 0 0 0 1.7 3h16.2a2 2 0 0 0 1.7-3L13.7 4.4a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4m0 4h.01"/></svg></div><div><div class="grs-reg-kicker">EXPEDIÇÃO / REGISTROS</div><h1>Ocorrências</h1><p>Registre imprevistos e consulte o histórico da operação.</p></div></header><div class="grs-reg-layout"><section class="grs-reg-panel grs-reg-form"><div class="grs-reg-section-heading"><h2>Registrar ocorrência</h2><p>Informe os dados da entrega e o motivo do registro.</p></div><form id="form-ocorrencia" onsubmit="salvarOcorrencia(event)" autocomplete="off"><div class="grs-reg-fields"><div class="grs-reg-field"><label for="ocorrencia-vendedor">Vendedor</label><input type="text" id="ocorrencia-vendedor" class="form-control" required placeholder="Ex: Carlos" oninput="capitalizarInput(this)"></div><div class="grs-reg-field"><label for="ocorrencia-dav">DAV</label><input type="text" id="ocorrencia-dav" class="form-control" required placeholder="Ex: 10425"></div><div class="grs-reg-field grs-reg-wide"><label for="ocorrencia-cliente">Cliente</label><input type="text" id="ocorrencia-cliente" class="form-control" required placeholder="Ex: Maria Silva" oninput="capitalizarInput(this)"></div><div class="grs-reg-field grs-reg-wide"><label for="ocorrencia-motoboy">Motoboy</label><select id="ocorrencia-motoboy" class="form-select" required></select></div><div class="grs-reg-field grs-reg-wide"><label for="ocorrencia-endereco">Endereço</label><input type="text" id="ocorrencia-endereco" class="form-control" required placeholder="Rua, número, bairro, cidade" oninput="capitalizarInput(this)"></div><div class="grs-reg-field grs-reg-wide"><label for="ocorrencia-motivo">Motivo da ocorrência</label><textarea id="ocorrencia-motivo" class="form-control" rows="4" required placeholder="Descreva o que aconteceu..."></textarea></div></div><div class="grs-reg-help"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg> A ocorrência será registrada com a data de hoje.</div><button type="submit" class="btn btn-custom-primary grs-reg-submit"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Registrar ocorrência</button></form></section><section class="grs-reg-list"><div class="grs-reg-list-heading"><div><h2>Histórico de ocorrências</h2><p id="resumo-semana-ocorrencias"></p></div><span class="grs-reg-count" id="grs-ocorrencias-count" aria-live="polite">Carregando...</span></div><div class="grs-reg-filters"><div class="grs-reg-search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg><input type="search" id="busca-ocorrencias" class="form-control" placeholder="Buscar DAV, cliente, vendedor ou motivo" aria-label="Buscar DAV, cliente, vendedor ou motivo" oninput="renderizarListas()"></div><div class="grs-reg-dates"><div><label for="filtro-ocorrencias-inicio">De</label><input type="date" id="filtro-ocorrencias-inicio" class="form-control" onchange="renderizarOcorrencias()"></div><div><label for="filtro-ocorrencias-fim">Até</label><input type="date" id="filtro-ocorrencias-fim" class="form-control" onchange="renderizarOcorrencias()"></div><button type="button" class="btn btn-outline-secondary" onclick="limparFiltroOcorrencias()">Limpar datas</button></div></div><div id="lista-ocorrencias" class="vstack gap-2"></div></section></div></div>
 
-      <div id="view-motos" class="d-none">
-        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-          <div>
-            <h5 class="m-0 fw-bold text-custom-primary">🏍️ Controle de Motos</h5>
-            <div class="text-muted small">Combustível por motoboy e manutenção por placa</div>
-          </div>
-
-          <div class="d-flex gap-2 flex-wrap">
-            <div class="input-group input-group-sm" style="width:auto">
-              <span class="input-group-text bg-white text-muted fw-bold">📅 Mês:</span>
-              <input type="month" id="filtro-mes-motos" class="form-control form-control-sm"
-                onchange="renderizarListas()">
-            </div>
-            <button class="btn btn-success fw-bold" onclick="abrirModalAbastecimento()">⛽ Lançar abastecimento</button>
-            <button class="btn btn-warning fw-bold" onclick="abrirModalManutencao()">🔧 Lançar manutenção</button>
-          </div>
+      <div id="view-motos" class="d-none grs-frota">
+        <header class="frota-header">
+          <div class="frota-header-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path d="m15 6 3 11M6 17l4-8 5 8H6m3-8H6m9-3h3"/></svg></div><div class="frota-heading"><div class="frota-kicker">GRS / FROTA</div><h1>Controle de motos</h1><p>Gestão de despesas e veículos</p></div>
+          <div class="frota-tools"><label for="filtro-mes-motos">Período<input type="month" id="filtro-mes-motos" class="form-control" onchange="renderizarListas()"></label><button type="button" class="btn btn-outline-secondary" onclick="document.getElementById('filtro-mes-motos').value='';renderizarListas()">Todo histórico</button><button type="button" class="btn btn-custom-primary" onclick="abrirModalManutencao()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 6a5 5 0 0 0-6 6L3 17a2.8 2.8 0 0 0 4 4l5-5a5 5 0 0 0 6-6l-3 3-4-4 3-3Z"/></svg> Lançar manutenção</button></div>
+        </header>
+        <div class="frota-kpis" aria-live="polite">
+          <div class="frota-kpi total"><div><span>Custo total</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="3"/><path d="M3 8h18m-5 5h5v4h-5a2 2 0 0 1 0-4Z"/></svg></div><strong id="frota-total">—</strong><small>Combustível + manutenção</small></div>
+          <div class="frota-kpi"><div><span>Combustível</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21V4a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v17M2 21h12M5 6h6v5H5zM13 13h2a2 2 0 0 1 2 2v3a2 2 0 0 0 4 0V9l-4-4"/></svg></div><strong id="frota-combustivel">—</strong><small>Importação automática</small></div>
+          <div class="frota-kpi"><div><span>Manutenção</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 6a5 5 0 0 0-6 6L3 17a2.8 2.8 0 0 0 4 4l5-5a5 5 0 0 0 6-6l-3 3-4-4 3-3Z"/></svg></div><strong id="frota-manutencao">—</strong><small>Serviços realizados</small></div>
         </div>
-        <div class="row g-3" id="lista-motos"></div>
+        <div class="frota-section"><div><h2>Veículos da frota</h2><p>Combustível por motoboy · manutenção por placa</p></div><span id="frota-contagem" class="frota-tag">Carregando...</span></div>
+        <div id="lista-motos" class="frota-grid"></div>
+        <section class="frota-comparativo"><div class="frota-section"><div><h2>Comparativo de gastos</h2><p id="frota-periodo">Período selecionado</p></div><div class="frota-legend"><span><i></i> Combustível</span><span><i></i> Manutenção</span></div></div><div id="frota-grafico"></div><p class="frota-footnote">Os custos de combustível acompanham o vínculo do motoboy; os de manutenção acompanham a placa. Na reserva, ambos acompanham a placa. O total inclui despesas sem vínculo atual; placas compartilhadas podem aparecer em mais de um card.</p></section>
       </div>
 
       <div id="view-davs-abertas" class="d-none">
@@ -655,7 +662,15 @@
     </div>
   </div>
 
-  <div class="modal fade" id="modalEditarMoto" tabindex="-1">
+  <div class="modal fade grs-frota-modal" id="modalDetalhesMoto" tabindex="-1" aria-labelledby="frota-detalhe-titulo">
+    <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable"><div class="modal-content">
+      <div class="modal-header"><div><div class="frota-kicker">GRS / FROTA</div><h5 class="modal-title" id="frota-detalhe-titulo">Detalhes do veículo</h5><div id="frota-detalhe-sub" class="frota-muted"></div></div><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button></div>
+      <div class="modal-body"><div class="frota-tabs" role="group" aria-label="Detalhes do veículo"><button type="button" data-frota-tab="resumo" onclick="selecionarAbaFrota('resumo')">Resumo</button><button type="button" data-frota-tab="manutencao" onclick="selecionarAbaFrota('manutencao')">Manutenções</button><button type="button" data-frota-tab="combustivel" onclick="selecionarAbaFrota('combustivel')">Abastecimentos</button></div><div id="frota-detalhe-conteudo"></div></div>
+      <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Fechar</button></div>
+    </div></div>
+  </div>
+
+  <div class="modal fade grs-frota-modal" id="modalEditarMoto" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content">
         <div class="modal-header bg-custom-primary text-white">
@@ -732,19 +747,19 @@
     </div>
   </div>
 
-  <div class="modal fade" id="modalManutencao" tabindex="-1">
+  <div class="modal fade grs-frota-modal" id="modalManutencao" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content">
-        <div class="modal-header bg-warning">
-          <h5 class="modal-title fw-bold">🔧 Lançar manutenção</h5>
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold">Lançar manutenção</h5>
           <button class="btn-close" data-bs-dismiss="modal"></button>
         </div>
         <div class="modal-body">
           <input type="hidden" id="manutencao-card-index" value="-1">
-          <div class="alert alert-warning py-2 small">A manutenção será vinculada à placa informada.</div>
+          <div class="frota-info">A manutenção será vinculada à placa informada.</div>
           <div class="mb-3">
             <label class="form-label">Placa</label>
-            <input type="text" id="manutencao-placa" class="form-control text-uppercase" maxlength="8">
+            <input type="text" id="manutencao-placa" class="form-control text-uppercase" maxlength="8" list="frota-placas"><datalist id="frota-placas"></datalist>
           </div>
           <div class="mb-3">
             <label class="form-label">Data</label>
@@ -769,7 +784,7 @@
         </div>
         <div class="modal-footer">
           <button class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-          <button class="btn btn-warning fw-bold" onclick="salvarManutencao()">Salvar manutenção</button>
+          <button class="btn btn-custom-primary fw-bold" onclick="salvarManutencao()">Salvar manutenção</button>
         </div>
       </div>
     </div>
@@ -813,7 +828,7 @@
   <script src="historico.js?v=4.3-encerramento"></script>
   <script src="almoco.js?v=2.1-saida-corrigida"></script>
   <script src="sla.js?v=5.6-inclusao"></script>
-  <script src="app.js?v=40-menu-aviso-enter"></script>
+  <script src="app.js?v=41-frota"></script>
   <script src="viagens.js?v=1.3-inclusao"></script>
   <script src="controle.js?v=5.5-sem-duplicidade"></script>
 </body>
