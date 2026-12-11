@@ -21,6 +21,16 @@
     })();
   </script>
   <link rel="stylesheet" href="assets/grs/marca.css?v=2">
+  <style>
+    /* Alerta de espera: destaque estático, sem animações. */
+    .controle-kpi[data-controle-status="Espera30"].is-wait-alert,
+    html[data-theme="dark"] .controle-kpi[data-controle-status="Espera30"].is-wait-alert {
+      color: #b91c1c; font-weight: 700;
+    }
+    html[data-theme="dark"] .controle-kpi[data-controle-status="Espera30"].is-wait-alert { color: #ff858e; }
+    .controle-kpi[data-controle-status="Espera30"].is-wait-alert span,
+    .controle-kpi[data-controle-status="Espera30"].is-wait-alert strong { color: inherit; opacity: 1; }
+  </style>
 </head>
 
 <body>
@@ -157,7 +167,7 @@
               <div class="controle-search-row"><div class="controle-busca"><span aria-hidden="true">⌕</span><input type="search" id="controle-busca" class="form-control" aria-label="Buscar entregas" placeholder="Buscar DAV, cliente ou endereço…"></div><button type="button" class="btn btn-sm btn-outline-secondary" id="controle-abrir-filtros" aria-expanded="false" aria-controls="controle-filtros-avancados">Filtros<span id="controle-filtros-indicador"></span></button></div>
               <div id="controle-filtros-avancados" class="controle-filter-grid" hidden>
                 <select id="controle-filtro-motoboy" class="form-select form-select-sm" aria-label="Filtrar por entregador"><option value="">Todos os entregadores</option></select>
-                <select id="controle-filtro-status" class="form-select form-select-sm" aria-label="Filtrar por situação"><option value="">Todas as situações</option><option>Pendente</option><option>Na Rota</option><option>Entregue</option><option>Não Entregue</option><option value="Almoço">Entregador em almoço</option></select>
+                <select id="controle-filtro-status" class="form-select form-select-sm" aria-label="Filtrar por situação"><option value="">Todas as situações</option><option>Pendente</option><option>Na Rota</option><option>Entregue</option><option>Não Entregue</option><option value="Almoço">Entregador em almoço</option><option value="Espera30">Aguardando há mais de 30 min</option></select>
                 <select id="controle-ordem" class="form-select form-select-sm" aria-label="Ordenar entregas"><option value="recentes">Mais recentes</option><option value="antigas">Mais antigas</option><option value="situacao">Por situação</option></select>
                 <button type="button" class="btn btn-sm btn-outline-secondary" id="controle-limpar">Limpar filtros</button>
               </div>
@@ -167,6 +177,7 @@
           <button type="button" data-controle-status="Na Rota" class="controle-kpi k-rota" aria-pressed="false"><span>Na rota</span><strong data-count="Na Rota">—</strong></button>
           <button type="button" data-controle-status="Entregue" class="controle-kpi k-entregue" aria-pressed="false"><span>Entregues</span><strong data-count="Entregue">—</strong></button>
           <button type="button" data-controle-status="Não Entregue" class="controle-kpi k-falha" aria-pressed="false"><span>Não entregues</span><strong data-count="Não Entregue">—</strong></button>
+          <button type="button" data-controle-status="Espera30" class="controle-kpi k-pendente" aria-pressed="false" title="Entregas pendentes há mais de 30 minutos desde o cadastro ou último reenvio, ainda sem despacho. Mais antigas primeiro."><span>Aguardando +30 min</span><strong data-count="Espera30">—</strong></button>
         </div>
               <div id="controle-lote" class="controle-lote" hidden><label class="d-flex align-items-center gap-2"><input type="checkbox" class="form-check-input m-0" id="controle-todos"> Selecionar pendentes visíveis</label><span id="controle-selecionadas">0 selecionadas</span><button type="button" class="btn btn-sm btn-custom-primary" id="controle-despachar-lote" disabled>Despachar selecionadas</button></div>
             </div>
@@ -753,7 +764,7 @@
   <script src="almoco.js?v=1"></script>
   <script src="sla.js?v=5.2"></script>
   <script src="app.js?v=32"></script>
-  <script src="controle.js?v=5.2"></script>
+  <script src="controle.js?v=5.3-espera-alerta"></script>
 </body>
 
 </html>

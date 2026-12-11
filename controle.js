@@ -18,9 +18,25 @@
   function leituraOK(){recebeu=true;erro=null;conexaoUI();}
   function erroLeitura(e){erro=e||true;conexaoUI();}
   function baseDia(){const d=$('filtro-data-admin').value;return window.entregasGlobais.filter(e=>!d||dataOperacaoEntrega(e)===d);}
-  function filtrar(lista,{busca='',motoboy='',status='',ordem='recentes'}={}){
+  // Tempo de espera real da tentativa atual, independente do prazo de entrega.
+  const FILTRO_ESPERA='Espera30', LIMITE_ESPERA=30*60*1000;
+  function inicioEspera(e){
+    const reenvio=e.timestamp_reenvio;
+    if(typeof reenvio==='number'&&Number.isFinite(reenvio)&&reenvio>0)return reenvio;
+    return GRSHistorico.inicioOriginal(e);
+  }
+  function esperaLonga(e,now=GRSSLA.agora()){
+    if(e.status!=='Pendente')return false;
+    const inicio=inicioEspera(e);
+    return Number.isFinite(inicio)&&inicio>0&&now-inicio>LIMITE_ESPERA;
+  }
+  function correspondeStatus(e,status,now){
+    return !status||(status===FILTRO_ESPERA?esperaLonga(e,now):status==='Almoço'?GRSAlmoco.pausada(e):e.status===status);
+  }
+  function filtrar(lista,{busca='',motoboy='',status='',ordem='recentes',now=GRSSLA.agora()}={}){
     const q=normalizarTexto(busca).replace(/^#/,'');
-    const filtradas=lista.filter(e=>(!motoboy||String(e.motoboy)===motoboy)&&(!status||(status==='Almoço'?GRSAlmoco.pausada(e):e.status===status))&&(!q||[e.dav,e.cliente,e.endereco].some(v=>normalizarTexto(v).includes(q))));
+    const filtradas=lista.filter(e=>(!motoboy||String(e.motoboy)===motoboy)&&correspondeStatus(e,status,now)&&(!q||[e.dav,e.cliente,e.endereco].some(v=>normalizarTexto(v).includes(q))));
+    if(status===FILTRO_ESPERA)return filtradas.sort((a,b)=>inicioEspera(a)-inicioEspera(b)||key(a).localeCompare(key(b)));
     const prioridade={Pendente:0,'Na Rota':1,'Não Entregue':2,Entregue:3};
     return filtradas.sort((a,b)=>ordem==='antigas'?-GRSHistorico.ordenar(a,b):ordem==='situacao'?((prioridade[a.status]??9)-(prioridade[b.status]??9)||GRSHistorico.ordenar(a,b)):GRSHistorico.ordenar(a,b));
   }
@@ -67,11 +83,29 @@
     const ck=card.querySelector('.controle-check');if(ck){ck.checked=selecionadas.has(k);ck.disabled=lote;card.classList.toggle('is-selected',ck.checked);ck.onchange=()=>{if(ck.checked)selecionadas.add(k);else selecionadas.delete(k);card.classList.toggle('is-selected',ck.checked);atualizarSelecao();};}
     card.querySelector('.controle-detalhes').onclick=()=>abrirDetalhesEntrega(e);GRSSLA.tornarClicavel(card,()=>abrirDetalhesEntrega(e));return card;
   }
+  let ultimaListaEspera=null;
+  function atualizarContadorEspera(base=baseDia()){
+    const el=document.querySelector('[data-count="Espera30"]');if(!el)return;
+    const quantidade=recebeu&&!erro?filtrar(base,{busca:$('controle-busca').value,motoboy:$('controle-filtro-motoboy').value,status:FILTRO_ESPERA}).length:null;
+    el.textContent=quantidade===null?'—':quantidade;
+    el.closest('[data-controle-status="Espera30"]')?.classList.toggle('is-wait-alert',quantidade>0);
+  }
+  function atualizarEsperaPorTempo(){
+    if(!$('view-admin')||$('view-admin').classList.contains('d-none')||!recebeu||erro)return;
+    atualizarContadorEspera();
+    if($('controle-filtro-status').value!==FILTRO_ESPERA)return;
+    const assinatura=JSON.stringify(filtradas().map(key));
+    if(assinatura!==ultimaListaEspera)renderizar();
+  }
   function renderizar(){
     const c=$('lista-admin'),scroll=c.scrollTop;const base=baseDia(),lista=filtradas();
     atualizarOpcoes(base,lista);atualizarSelecao(lista);
-    document.querySelectorAll('[data-count]').forEach(el=>el.textContent=recebeu&&!erro?(el.dataset.count?base.filter(e=>e.status===el.dataset.count).length:base.length):'—');
+    document.querySelectorAll('[data-count]').forEach(el=>el.textContent=recebeu&&!erro?(el.dataset.count?base.filter(e=>correspondeStatus(e,el.dataset.count,GRSSLA.agora())).length:base.length):'—');
+    atualizarContadorEspera(base);
+    ultimaListaEspera=$('controle-filtro-status').value===FILTRO_ESPERA?JSON.stringify(lista.map(key)):null;
     const filtro=$('controle-filtro-status').value;document.querySelectorAll('[data-controle-status]').forEach(b=>{const ativo=b.dataset.controleStatus===filtro;b.classList.toggle('is-active',ativo);b.setAttribute('aria-pressed',String(ativo));});
+    $('controle-ordem').disabled=filtro===FILTRO_ESPERA;
+    $('controle-ordem').title=filtro===FILTRO_ESPERA?'Neste filtro, as entregas mais antigas aparecem primeiro.':'';
     $('controle-filtros-indicador').textContent=$('controle-filtro-motoboy').value||filtro==='Almoço'||$('controle-ordem').value!=='recentes'?' •':'';
     $('controle-resultados').textContent=erro?'Dados indisponíveis':!carregouEntregas?'Carregando…':`${lista.length} de ${base.length} entregas`;
     if(erro||!carregouEntregas||!lista.length){c.innerHTML=`<div class="controle-empty"><strong>${erro?'Não foi possível carregar as entregas':!carregouEntregas?'Carregando entregas…':'Nenhuma entrega encontrada'}</strong><small>${erro?'Verifique a conexão e as permissões do Firebase.':!carregouEntregas?'Aguarde a sincronização.':'Altere os filtros ou cadastre um novo pedido.'}</small></div>`;return;}
@@ -117,6 +151,7 @@
     $('endereco').addEventListener('input',()=>{cancelarGeo();$('status-geocoding').textContent='';});
     $('motoboy').addEventListener('change',()=>{if(geoPendente){cancelarGeo();$('status-geocoding').textContent='Entregador selecionado manualmente.';}});
     document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'&&!e.repeat&&!$('view-admin').classList.contains('d-none')&&!document.querySelector('dialog[open],.modal.show')){e.preventDefault();if(!$('controle-cadastrar').disabled)$('form-entrega').requestSubmit();}});
+    setInterval(atualizarEsperaPorTempo,15000);
     conexaoUI();
   }
   root.marcarTodasNaRotaComoEntregues=()=>{const lista=filtradas().filter(e=>e.status==='Na Rota');return lista.length?executarLote(lista,'entregue'):aviso('Nenhuma entrega em rota','Não há entregas em rota com os filtros atuais.');};
