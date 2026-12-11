@@ -13,7 +13,11 @@
  function dataEntrega(e){const d=String(e.data_lancamento||e.dataLancamento||e.data||'').trim();const original=/^\d{4}-\d{2}-\d{2}/.test(d)?d.slice(0,10):/^\d{2}\/\d{2}\/\d{4}$/.test(d)?d.split('/').reverse().join('-'):Number(e.id)>100000000000&&Number.isFinite(new Date(Number(e.id)).getTime())?dia(Number(e.id)):'';return H.dataOperacao(e,original);}
  const nomesOpts=(nomes,extra={})=>({nomes,...extra});
  function partida(raiz,{id,chave,selecionadas,stamp,now,nomes}){
-   if(!raiz||!validaId(id)||!chave||!selecionadas.length||ativa(raiz.viagens,id))return {erro:'Já existe uma saída aberta ou a seleção é inválida.'};
+   if(!raiz||typeof raiz!=='object')return {erro:'O Firebase ainda não forneceu os dados da operação. Nenhuma saída foi registrada. Tente novamente.'};
+   if(!validaId(id))return {erro:'Entregador inválido. Abra novamente a aba do motoboy.'};
+   if(!chave||!Array.isArray(selecionadas)||!selecionadas.length)return {erro:'Selecione pelo menos uma entrega válida para registrar a saída.'};
+   const aberta=ativa(raiz.viagens,id);
+   if(aberta)return {erro:`Já existe a saída nº ${aberta.numero_saida||'—'} aberta para este entregador. Atualize a tela e registre o retorno antes de uma nova saída.`};
    if(raiz.configuracoes?.almocos?.[id]?.ativa)return {erro:'Encerre o almoço antes de registrar a saída.'};
    const data=dia(now),v={...(raiz.viagens||{})},entregas={...(raiz.entregas||{})};
    if(v[chave])return {erro:'Esta saída já existe.'};
@@ -67,7 +71,28 @@
    const novo={...v,timestamp_saida:saida,...(v.status==='encerrada'?{timestamp_retorno:fim}:{}),correcoes:{...(v.correcoes||{}),[eventKey]:audit}};
    return {dados:{...raiz,viagens:{...raiz.viagens,[chave]:novo}}};
  }
- const model={partida,retorno,corrigir,lista,ativa,dia};
+ // Mantém uma escuta na raiz durante a transação: once('value') pode liberar
+ // o cache completo antes do primeiro callback da transação no SDK RTDB.
+ // Nunca usa a leitura anterior como base para escrever por cima do estado atual.
+ async function transacionar(ref,fn,opts){
+   let escuta,timeout;
+   try{
+     await new Promise((resolve,reject)=>{
+       timeout=setTimeout(()=>reject(new Error('Tempo de sincronização excedido. Tente novamente.')),15000);
+       escuta=()=>{clearTimeout(timeout);resolve();};
+       ref.on('value',escuta,err=>{clearTimeout(timeout);reject(err);});
+     });
+     let erro='A operação não foi concluída.';
+     const r=await ref.transaction(atual=>{
+       if(atual===null||atual===undefined){erro='Dados ainda não sincronizados no Firebase. Nenhuma alteração foi gravada. Tente novamente.';return;}
+       const x=fn(atual,opts);
+       if(x.erro){erro=x.erro;return;}
+       return x.dados;
+     },undefined,false);
+     return r.committed?{ok:true}:{erro};
+   }finally{clearTimeout(timeout);if(escuta)ref.off('value',escuta);}
+ }
+ const model={partida,retorno,corrigir,lista,ativa,dia,transacionar};
  root.GRSViagensModelo=model;
  if(typeof document==='undefined')return;
  let dados={},pronto=false,falha=false,ocupado=false,modal;
@@ -103,11 +128,9 @@
    if(ocupado)return false;if(!online()){msg('Sem conexão. Aguarde a reconexão.');return false;}
    ocupado=true;renderizar();const botao=el('viagem-confirmar');const campos=[...modal.querySelectorAll('input,select,textarea,button')].filter(x=>!x.disabled);campos.forEach(x=>x.disabled=true);
    try{
-     // Transação comum aos dois nós para garantir que a saída e as DAVs sejam gravadas juntas.
-     // A leitura prévia evita abortar por falta de cache no primeiro callback do RTDB.
-     const ref=db.ref();await ref.once('value');let erro='A operação não foi concluída.';
-     const r=await ref.transaction(atual=>{const x=fn(atual,opts);if(x.erro){erro=x.erro;return;}return x.dados;},undefined,false);
-     if(!r.committed){msg(erro);return false;}return true;
+     // A raiz é comum às viagens e entregas; a escuta permanece até a conclusão.
+     const r=await transacionar(db.ref(),fn,opts);
+     if(!r.ok){msg(r.erro);return false;}return true;
    }catch(e){msg('Não foi possível gravar a viagem: '+e.message);return false;}
    finally{ocupado=false;renderizar();campos.forEach(x=>{if(x.isConnected)x.disabled=false;});}
  }
