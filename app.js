@@ -671,21 +671,32 @@ window.excluirAviso = async function(key) {
   if (confirm("Excluir este aviso?")) await db.ref(`avisos/${key}`).remove();
 };
 
+function grsRegistroBusca(q, valores) {
+  const termos = normalizarTexto(q).split(/\s+/).filter(Boolean);
+  const texto = normalizarTexto(valores.map(v => String(v ?? "")).join(" "));
+  return termos.every(t => texto.includes(t));
+}
+
 function renderizarAvisos() {
   const c = elemento("lista-avisos");
+  if (!c) return;
+  const busca = valorElemento("busca-avisos");
+  const lista = (window.avisosGlobais || []).filter(a => grsRegistroBusca(busca, [a.nome, a.aviso]));
+  const total = elemento("grs-avisos-count");
+  if (total) total.textContent = carregouAvisos ? `${lista.length} de ${window.avisosGlobais.length} aviso(s)` : "Carregando...";
   c.innerHTML = "";
-  if (!carregouAvisos) return c.innerHTML = `<div class="text-center text-muted py-4">Carregando...</div>`;
-  if (!window.avisosGlobais.length) return c.innerHTML = `<div class="text-center text-muted py-4">Nenhum aviso cadastrado.</div>`;
-  window.avisosGlobais.forEach(a => {
-    const card = document.createElement("div");
-    card.className = "card shadow-sm border-0";
-    card.innerHTML = `<div class="card-body py-2 px-3 d-flex justify-content-between gap-2">
-      <div><div class="fw-bold text-custom-primary">🔔 ${escaparHTML(a.nome)}</div><div>${escaparHTML(a.aviso)}</div>
-      <small class="text-muted">${formatarDataCompleta(a.data)}</small></div>
-      <button class="btn btn-sm btn-outline-danger">🗑️</button></div>`;
+  if (!carregouAvisos) return c.innerHTML = `<div class="grs-reg-empty">Carregando avisos...</div>`;
+  if (!lista.length) return c.innerHTML = `<div class="grs-reg-empty">${busca.trim() ? "Nenhum aviso encontrado para esta busca." : "Nenhum aviso cadastrado."}</div>`;
+  const fragmento = document.createDocumentFragment();
+  lista.forEach(a => {
+    const card = document.createElement("article");
+    card.className = "grs-reg-card";
+    card.innerHTML = `<div class="grs-reg-card-top"><div><div class="grs-reg-meta">PALAVRA-CHAVE</div><h3 class="grs-reg-card-title">${escaparHTML(textoSeguro(a.nome))}</h3></div><span class="grs-reg-date">${escaparHTML(formatarDataCompleta(a.data))}</span></div>
+      <div class="grs-reg-message">${escaparHTML(a.aviso)}</div><div class="grs-reg-footer"><span class="grs-reg-meta">Aviso de cadastro</span><button type="button" class="grs-reg-delete"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V3h8v3M19 6l-1 15H6L5 6M10 10v7m4-7v7"/></svg> Excluir</button></div>`;
     card.querySelector("button").onclick = () => excluirAviso(a.firebaseKey);
-    c.appendChild(card);
+    fragmento.appendChild(card);
   });
+  c.appendChild(fragmento);
 }
 
 function paraDataISO(d) {
@@ -783,12 +794,17 @@ function renderizarOcorrencias() {
   const inicio = valorElemento("filtro-ocorrencias-inicio");
   const fim = valorElemento("filtro-ocorrencias-fim");
 
-  const lista = (window.ocorrenciasGlobais || []).filter(o => {
+  const busca = valorElemento("busca-ocorrencias");
+  const periodo = (window.ocorrenciasGlobais || []).filter(o => {
     const data = String(o.data || "").substring(0, 10);
     if (inicio && data < inicio) return false;
     if (fim && data > fim) return false;
     return true;
   });
+
+  const lista = periodo.filter(o => grsRegistroBusca(busca, [o.dav, o.cliente, o.vendedor, o.motoboyNome, o.motoboy, o.endereco, o.motivo]));
+  const contador = elemento("grs-ocorrencias-count");
+  if (contador) contador.textContent = carregouOcorrencias ? `${lista.length} de ${periodo.length} registro(s)` : "Carregando...";
 
   if (elemento("resumo-semana-ocorrencias")) {
     let texto = "Todas as ocorrências";
@@ -799,48 +815,21 @@ function renderizarOcorrencias() {
   }
 
   c.innerHTML = "";
-
-  if (!carregouOcorrencias) {
-    return c.innerHTML = `<div class="text-center text-muted py-4">Carregando...</div>`;
-  }
-
-  if (!lista.length) {
-    return c.innerHTML = `<div class="text-center text-muted py-5">Nenhuma ocorrência encontrada${(inicio || fim) ? " neste período." : "."}</div>`;
-  }
-
+  if (!carregouOcorrencias) return c.innerHTML = `<div class="grs-reg-empty">Carregando ocorrências...</div>`;
+  if (!lista.length) return c.innerHTML = `<div class="grs-reg-empty">Nenhuma ocorrência encontrada${busca.trim() ? " para esta busca" : (inicio || fim) ? " neste período" : ""}.</div>`;
+  const fragmento = document.createDocumentFragment();
   lista.forEach(o => {
-    const card = document.createElement("div");
-    card.className = "card shadow-sm border-0";
-
-    card.innerHTML = `
-      <div class="card-body py-3 px-3">
-        <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap">
-          <div>
-            <div class="fw-bold text-custom-primary">⚠️ DAV #${escaparHTML(textoSeguro(o.dav))} - ${escaparHTML(textoSeguro(o.cliente))}</div>
-            <div class="small text-muted mt-1"><strong>Vendedor:</strong> ${escaparHTML(textoSeguro(o.vendedor))} | <strong>Motoboy:</strong> ${escaparHTML(textoSeguro(o.motoboyNome || o.motoboy))}</div>
-          </div>
-          <div class="text-end">
-            <span class="badge badge-custom-primary">${escaparHTML(formatarDataCompleta(o.data))}</span>
-          </div>
-        </div>
-
-        <div class="small mt-2">
-          <strong>Endereço:</strong> ${escaparHTML(textoSeguro(o.endereco))}
-        </div>
-
-        <div class="mt-2 p-2 rounded border border-danger-subtle bg-danger-subtle">
-          <strong class="text-danger">Motivo:</strong> ${escaparHTML(textoSeguro(o.motivo))}
-        </div>
-
-        <div class="mt-3 d-flex justify-content-end">
-          <button type="button" class="btn btn-sm btn-outline-danger">🗑️ Excluir ocorrência</button>
-        </div>
-      </div>`;
-
+    const card = document.createElement("article");
+    card.className = "grs-reg-card occ";
+    card.innerHTML = `<div class="grs-reg-card-top"><div><div class="grs-reg-meta">DAV #${escaparHTML(textoSeguro(o.dav))}</div><h3 class="grs-reg-card-title">${escaparHTML(textoSeguro(o.cliente))}</h3></div><span class="grs-reg-date">${escaparHTML(formatarDataCompleta(o.data))}</span></div>
+      <div class="grs-reg-meta"><b>Vendedor:</b> ${escaparHTML(textoSeguro(o.vendedor))} · <b>Motoboy:</b> ${escaparHTML(textoSeguro(o.motoboyNome || o.motoboy))}</div>
+      <div class="grs-reg-message"><b>Endereço:</b> ${escaparHTML(textoSeguro(o.endereco))}</div>
+      <div class="grs-reg-motive"><b>Motivo da ocorrência</b>${escaparHTML(textoSeguro(o.motivo))}</div>
+      <div class="grs-reg-footer"><span class="grs-reg-meta">Registro de ocorrência</span><button type="button" class="grs-reg-delete"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V3h8v3M19 6l-1 15H6L5 6M10 10v7m4-7v7"/></svg> Excluir ocorrência</button></div>`;
     card.querySelector("button").onclick = () => excluirOcorrencia(o.firebaseKey);
-
-    c.appendChild(card);
+    fragmento.appendChild(card);
   });
+  c.appendChild(fragmento);
 }
 
 /* DAV'S ABERTAS */

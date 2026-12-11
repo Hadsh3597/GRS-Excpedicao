@@ -104,6 +104,55 @@
     #view-motoboy .grs-motoboy-vazio{border:1px dashed var(--border-color);border-radius:11px}
     .grs-inclusao-aviso{background:var(--surface-2);border:1px solid var(--border-color);border-radius:9px;padding:12px}
     @media(max-width:700px){#view-motoboy .grs-motoboy-top,#view-motoboy .grs-viagens-bar{padding:13px}#view-motoboy #titulo-motoboy{font-size:1.25rem}#view-motoboy .grs-motoboy-search{flex-wrap:wrap}#view-motoboy #motoboy-filtro-status{max-width:none;flex:1 1 100%}#view-motoboy .grs-motoboy-search .controle-busca{flex:1 1 100%}}
+
+    /* Avisos e ocorrências: estilos isolados dos demais módulos. */
+    .grs-reg-view{--reg-accent:#76263d;--reg-alert:#9a4b0c;--reg-alert-bg:#fff6e8;color:var(--text-color)}
+    html[data-theme="dark"] .grs-reg-view{--reg-accent:#e5a2b7;--reg-alert:#f5bd74;--reg-alert-bg:#2a211b}
+    .grs-reg-view .grs-reg-header{display:flex;align-items:center;gap:14px;padding:19px 20px;background:var(--surface);border:1px solid var(--border-color);border-radius:14px;margin-bottom:20px}
+    .grs-reg-view .grs-reg-icon{display:grid;place-items:center;width:49px;height:49px;flex:0 0 49px;border-radius:13px;background:var(--primary-light);color:var(--reg-accent);border:1px solid var(--border-color)}
+    .grs-reg-view .grs-reg-icon.alert{margin:0;padding:0;color:var(--reg-alert);background:var(--reg-alert-bg)}
+    .grs-reg-view .grs-reg-kicker{font-size:.65rem;font-weight:750;letter-spacing:.1em;color:var(--muted-color)}
+    .grs-reg-view h1{font-size:1.5rem;font-weight:750;letter-spacing:-.035em;margin:2px 0 3px}
+    .grs-reg-view p{font-size:.79rem;color:var(--muted-color);margin:0;line-height:1.45}
+    .grs-reg-view .grs-reg-layout{display:grid;grid-template-columns:minmax(285px, 360px) minmax(0,1fr);gap:20px;align-items:start}
+    .grs-reg-view .grs-reg-panel{border:1px solid var(--border-color);border-radius:13px;background:var(--surface);overflow:hidden}
+    .grs-reg-view .grs-reg-section-heading{padding:16px 17px;border-bottom:1px solid var(--border-color);background:var(--surface-2)}
+    .grs-reg-view h2{font-size:1rem;font-weight:750;letter-spacing:-.01em;margin:0 0 4px}
+    .grs-reg-view form{padding:17px}
+    .grs-reg-view .grs-reg-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 10px}
+    .grs-reg-view .grs-reg-wide{grid-column:1/-1}
+    .grs-reg-view label{display:block;font-size:.74rem;font-weight:650;margin-bottom:5px;color:var(--text-color)}
+    .grs-reg-view .form-control,.grs-reg-view .form-select{font-size:.84rem;border-radius:8px;min-height:38px;box-shadow:none}
+    .grs-reg-view textarea{resize:vertical;min-height:90px}
+    .grs-reg-view .grs-reg-help{display:flex;gap:7px;align-items:flex-start;color:var(--muted-color);font-size:.73rem;line-height:1.5;padding:10px 0 14px}
+    .grs-reg-view .grs-reg-help svg{flex-shrink:0;margin-top:1px}
+    .grs-reg-view .grs-reg-submit{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;font-size:.83rem;font-weight:650;min-height:40px;border-radius:8px}
+    .grs-reg-view .grs-reg-list{min-width:0}
+    .grs-reg-view .grs-reg-list-heading{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:9px;margin:2px 0 12px}
+    .grs-reg-view .grs-reg-count{font-size:.72rem;color:var(--muted-color);background:var(--surface);border:1px solid var(--border-color);border-radius:7px;padding:5px 9px}
+    .grs-reg-view .grs-reg-search{display:flex;align-items:center;gap:8px;padding:0 11px;border:1px solid var(--border-color);border-radius:9px;background:var(--surface);color:var(--muted-color);margin-bottom:12px}
+    .grs-reg-view .grs-reg-search .form-control{border:0;background:transparent;box-shadow:none;padding:8px 0;min-width:0}
+    .grs-reg-view .grs-reg-search:focus-within{border-color:var(--reg-accent)}
+    .grs-reg-view .grs-reg-filters{padding:12px;background:var(--surface);border:1px solid var(--border-color);border-radius:11px;margin-bottom:12px}
+    .grs-reg-view .grs-reg-filters .grs-reg-search{background:var(--input-bg);margin-bottom:10px}
+    .grs-reg-view .grs-reg-dates{display:flex;align-items:end;gap:8px;flex-wrap:wrap}
+    .grs-reg-view .grs-reg-dates>div{flex:1 1 125px;min-width:0}
+    .grs-reg-view .grs-reg-dates .btn{font-size:.74rem;min-height:38px;border-radius:8px}
+    .grs-reg-view .grs-reg-card{background:var(--surface);border:1px solid var(--border-color);border-left:3px solid var(--reg-accent);border-radius:11px;padding:14px 15px;overflow-wrap:anywhere}
+    .grs-reg-view .grs-reg-card.occ{border-left-color:var(--reg-alert)}
+    .grs-reg-view .grs-reg-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+    .grs-reg-view .grs-reg-card-title{font-size:1rem;font-weight:750;margin:0;line-height:1.4;overflow-wrap:anywhere}
+    .grs-reg-view .grs-reg-meta{font-size:.72rem;color:var(--muted-color);line-height:1.5;margin-top:3px}
+    .grs-reg-view .grs-reg-date{font-size:.7rem;color:var(--muted-color);white-space:nowrap}
+    .grs-reg-view .grs-reg-message{font-size:.84rem;line-height:1.55;white-space:pre-wrap;margin-top:10px}
+    .grs-reg-view .grs-reg-motive{font-size:.82rem;line-height:1.5;padding:10px 11px;margin-top:10px;background:var(--reg-alert-bg);color:var(--text-color);border-radius:7px;white-space:pre-wrap}
+    .grs-reg-view .grs-reg-motive b{display:block;color:var(--reg-alert);font-size:.7rem;text-transform:uppercase;letter-spacing:.045em;margin-bottom:4px}
+    .grs-reg-view .grs-reg-footer{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;border-top:1px solid var(--border-color);padding-top:9px;margin-top:11px}
+    .grs-reg-view .grs-reg-delete{display:inline-flex;align-items:center;gap:5px;color:var(--muted-color);font-size:.73rem;border:1px solid var(--border-color);border-radius:7px;padding:5px 8px;background:transparent}
+    .grs-reg-view .grs-reg-delete:hover{color:#dc3545;border-color:#dc3545}
+    .grs-reg-view .grs-reg-empty{border:1px dashed var(--border-color);border-radius:11px;text-align:center;padding:35px 12px;color:var(--muted-color);font-size:.83rem;background:var(--surface)}
+    @media(max-width:1050px){.grs-reg-view .grs-reg-layout{grid-template-columns:minmax(0,1fr);gap:18px}}
+    @media(max-width:500px){.grs-reg-view .grs-reg-header{padding:14px}.grs-reg-view .grs-reg-fields{grid-template-columns:minmax(0,1fr)}.grs-reg-view .grs-reg-card-top{flex-wrap:wrap;gap:4px}.grs-reg-view .grs-reg-dates .btn{flex:1 1 100%}}
   </style>
 </head>
 
@@ -321,108 +370,9 @@
         </div>
       </div>
 
-      <div id="view-avisos" class="d-none">
-        <div class="row g-4">
-          <div class="col-lg-5">
-            <div class="card shadow-sm border-0">
-              <div class="card-header bg-custom-primary text-white fw-bold">🔔 Novo Aviso</div>
-              <div class="card-body bg-white">
-                <form id="form-aviso" onsubmit="salvarAviso(event)" autocomplete="off">
-                  <div class="mb-2">
-                    <label class="form-label small mb-1">Nome (palavra-chave)</label>
-                    <input type="text" id="aviso-nome" class="form-control" required placeholder="Ex: Maria"
-                      oninput="capitalizarInput(this)">
-                  </div>
-                  <div class="mb-3">
-                    <label class="form-label small mb-1">Aviso</label>
-                    <textarea id="aviso-texto" class="form-control" rows="3" required></textarea>
-                  </div>
-                  <button type="submit" class="btn btn-custom-primary w-100 fw-bold">Adicionar Aviso</button>
-                </form>
-              </div>
-            </div>
-          </div>
-          <div class="col-lg-7">
-            <h5 class="fw-bold text-custom-primary mb-2">Lista de Avisos</h5>
-            <div id="lista-avisos" class="vstack gap-2"></div>
-          </div>
-        </div>
-      </div>
+      <div id="view-avisos" class="d-none grs-reg-view"><header class="grs-reg-header"><div class="grs-reg-icon bell"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></div><div><div class="grs-reg-kicker">EXPEDIÇÃO / REGISTROS</div><h1>Avisos</h1><p>Orientações importantes para a equipe no cadastro das entregas.</p></div></header><div class="grs-reg-layout"><section class="grs-reg-panel grs-reg-form"><div class="grs-reg-section-heading"><h2>Novo aviso</h2><p>Cadastre uma palavra-chave e a orientação correspondente.</p></div><form id="form-aviso" onsubmit="salvarAviso(event)" autocomplete="off"><div class="grs-reg-fields"><div class="grs-reg-field grs-reg-wide"><label for="aviso-nome">Nome (palavra-chave)</label><input type="text" id="aviso-nome" class="form-control" required placeholder="Ex: Maria" oninput="capitalizarInput(this)"></div><div class="grs-reg-field grs-reg-wide"><label for="aviso-texto">Aviso</label><textarea id="aviso-texto" class="form-control" rows="4" required placeholder="Escreva a orientação para a equipe..."></textarea></div></div><div class="grs-reg-help">O aviso aparece no cadastro quando o nome do cliente contém a palavra-chave correspondente.</div><button type="submit" class="btn btn-custom-primary grs-reg-submit"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Adicionar aviso</button></form></section><section class="grs-reg-list"><div class="grs-reg-list-heading"><div><h2>Avisos cadastrados</h2><p id="grs-avisos-count" aria-live="polite">Carregando...</p></div></div><div class="grs-reg-search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg><input type="search" id="busca-avisos" class="form-control" placeholder="Buscar por nome ou aviso" aria-label="Buscar por nome ou aviso" oninput="renderizarListas()"></div><div id="lista-avisos" class="vstack gap-2"></div></section></div></div>
 
-      <div id="view-ocorrencias" class="d-none">
-        <div class="row g-4">
-          <div class="col-lg-5">
-            <div class="card shadow-sm border-0">
-              <div class="card-header bg-custom-primary text-white fw-bold">⚠️ Registrar Ocorrência</div>
-              <div class="card-body bg-white">
-                <form id="form-ocorrencia" onsubmit="salvarOcorrencia(event)" autocomplete="off">
-                  <div class="mb-2">
-                    <label class="form-label small mb-1">Nome do Vendedor</label>
-                    <input type="text" id="ocorrencia-vendedor" class="form-control" required
-                      placeholder="Ex: Carlos" oninput="capitalizarInput(this)">
-                  </div>
-
-                  <div class="mb-2">
-                    <label class="form-label small mb-1">DAV</label>
-                    <input type="text" id="ocorrencia-dav" class="form-control" required placeholder="Ex: 10425">
-                  </div>
-
-                  <div class="mb-2">
-                    <label class="form-label small mb-1">Cliente</label>
-                    <input type="text" id="ocorrencia-cliente" class="form-control" required
-                      placeholder="Ex: Maria Silva" oninput="capitalizarInput(this)">
-                  </div>
-
-                  <div class="mb-2">
-                    <label class="form-label small mb-1">Motoboy</label>
-                    <select id="ocorrencia-motoboy" class="form-select" required></select>
-                  </div>
-
-                  <div class="mb-2">
-                    <label class="form-label small mb-1">Endereço</label>
-                    <input type="text" id="ocorrencia-endereco" class="form-control" required
-                      placeholder="Rua, Número, Bairro, Cidade" oninput="capitalizarInput(this)">
-                  </div>
-
-                  <div class="mb-3">
-                    <label class="form-label small mb-1">Motivo da Ocorrência</label>
-                    <textarea id="ocorrencia-motivo" class="form-control" rows="4" required
-                      placeholder="Descreva o que aconteceu..."></textarea>
-                  </div>
-
-                  <div class="small text-muted mb-3">
-                    📅 A ocorrência será registrada automaticamente com a data de hoje.
-                  </div>
-
-                  <button type="submit" class="btn btn-custom-primary w-100 fw-bold">Registrar Ocorrência</button>
-                </form>
-              </div>
-            </div>
-          </div>
-
-          <div class="col-lg-7">
-            <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
-              <div>
-                <h5 class="m-0 fw-bold text-custom-primary">Lista de Ocorrências</h5>
-                <div id="resumo-semana-ocorrencias" class="small text-muted"></div>
-              </div>
-
-              <div class="input-group input-group-sm" style="width:auto">
-                <span class="input-group-text bg-white text-muted fw-bold">📅 De:</span>
-                <input type="date" id="filtro-ocorrencias-inicio" class="form-control form-control-sm"
-                  onchange="renderizarListas()">
-                <span class="input-group-text bg-white text-muted fw-bold">Até:</span>
-                <input type="date" id="filtro-ocorrencias-fim" class="form-control form-control-sm"
-                  onchange="renderizarListas()">
-                <button type="button" class="btn btn-outline-secondary btn-sm" title="Limpar filtro"
-                  onclick="limparFiltroOcorrencias()">✕</button>
-              </div>
-            </div>
-
-            <div id="lista-ocorrencias" class="vstack gap-2"></div>
-          </div>
-        </div>
-      </div>
+      <div id="view-ocorrencias" class="d-none grs-reg-view"><header class="grs-reg-header"><div class="grs-reg-icon alert"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 4.4 2.2 18a2 2 0 0 0 1.7 3h16.2a2 2 0 0 0 1.7-3L13.7 4.4a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4m0 4h.01"/></svg></div><div><div class="grs-reg-kicker">EXPEDIÇÃO / REGISTROS</div><h1>Ocorrências</h1><p>Registre imprevistos e consulte o histórico da operação.</p></div></header><div class="grs-reg-layout"><section class="grs-reg-panel grs-reg-form"><div class="grs-reg-section-heading"><h2>Registrar ocorrência</h2><p>Informe os dados da entrega e o motivo do registro.</p></div><form id="form-ocorrencia" onsubmit="salvarOcorrencia(event)" autocomplete="off"><div class="grs-reg-fields"><div class="grs-reg-field"><label for="ocorrencia-vendedor">Vendedor</label><input type="text" id="ocorrencia-vendedor" class="form-control" required placeholder="Ex: Carlos" oninput="capitalizarInput(this)"></div><div class="grs-reg-field"><label for="ocorrencia-dav">DAV</label><input type="text" id="ocorrencia-dav" class="form-control" required placeholder="Ex: 10425"></div><div class="grs-reg-field grs-reg-wide"><label for="ocorrencia-cliente">Cliente</label><input type="text" id="ocorrencia-cliente" class="form-control" required placeholder="Ex: Maria Silva" oninput="capitalizarInput(this)"></div><div class="grs-reg-field grs-reg-wide"><label for="ocorrencia-motoboy">Motoboy</label><select id="ocorrencia-motoboy" class="form-select" required></select></div><div class="grs-reg-field grs-reg-wide"><label for="ocorrencia-endereco">Endereço</label><input type="text" id="ocorrencia-endereco" class="form-control" required placeholder="Rua, número, bairro, cidade" oninput="capitalizarInput(this)"></div><div class="grs-reg-field grs-reg-wide"><label for="ocorrencia-motivo">Motivo da ocorrência</label><textarea id="ocorrencia-motivo" class="form-control" rows="4" required placeholder="Descreva o que aconteceu..."></textarea></div></div><div class="grs-reg-help"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg> A ocorrência será registrada com a data de hoje.</div><button type="submit" class="btn btn-custom-primary grs-reg-submit"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Registrar ocorrência</button></form></section><section class="grs-reg-list"><div class="grs-reg-list-heading"><div><h2>Histórico de ocorrências</h2><p id="resumo-semana-ocorrencias"></p></div><span class="grs-reg-count" id="grs-ocorrencias-count" aria-live="polite">Carregando...</span></div><div class="grs-reg-filters"><div class="grs-reg-search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg><input type="search" id="busca-ocorrencias" class="form-control" placeholder="Buscar DAV, cliente, vendedor ou motivo" aria-label="Buscar DAV, cliente, vendedor ou motivo" oninput="renderizarListas()"></div><div class="grs-reg-dates"><div><label for="filtro-ocorrencias-inicio">De</label><input type="date" id="filtro-ocorrencias-inicio" class="form-control" onchange="renderizarOcorrencias()"></div><div><label for="filtro-ocorrencias-fim">Até</label><input type="date" id="filtro-ocorrencias-fim" class="form-control" onchange="renderizarOcorrencias()"></div><button type="button" class="btn btn-outline-secondary" onclick="limparFiltroOcorrencias()">Limpar datas</button></div></div><div id="lista-ocorrencias" class="vstack gap-2"></div></section></div></div>
 
       <div id="view-motos" class="d-none">
         <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
@@ -844,7 +794,7 @@
   <script src="historico.js?v=4.3-encerramento"></script>
   <script src="almoco.js?v=2.1-saida-corrigida"></script>
   <script src="sla.js?v=5.6-inclusao"></script>
-  <script src="app.js?v=38-abas-motoboys"></script>
+  <script src="app.js?v=39-avisos-ocorrencias"></script>
   <script src="viagens.js?v=1.3-inclusao"></script>
   <script src="controle.js?v=5.5-sem-duplicidade"></script>
 </body>
