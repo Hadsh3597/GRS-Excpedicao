@@ -16,7 +16,7 @@
   function agora() { return Date.now()+offset; }
   function ajustarRelogio(v) { if (typeof v === 'number' && Number.isFinite(v)) offset=v; }
   function entradaLegada(e) {
-    if (/^importado de excel$/i.test(String(e.observacoes || '').trim())) return null;
+    if (e.importada_excel===true || /^importado de excel$/i.test(String(e.observacoes || '').trim())) return null;
     const d=String(e.data_lancamento || ''); const h=String(e.hora_entrada || '');
     if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(h)) return null;
     const n=Date.parse(`${d}T${h}:00-03:00`);
@@ -75,9 +75,10 @@
   function htmlHistorico(e){
     const eventos=GRSHistorico.eventos(e),n=GRSHistorico.tentativa(e),s=calcular(e);
     const legacy=e.historico_parcial||!e.historico||eventos.some(v=>v.legado);
-    const labels={cadastro:['📦','Entrega cadastrada','neutral'],atribuicao:['🛵','Entregador atribuído','neutral'],troca:['↔','Entregador alterado','warn'],despacho:['🚚','Saiu para rota','route'],entregue:['✓','Entrega concluída','ok'],nao_entregue:['×','Entrega não realizada','late'],correcao:['↶','Status corrigido','warn'],conferencia:['✓','Nota conferida','ok'],estorno:['↶','Conferência reaberta','warn'],reenvio:['↻','Entrega reenviada','warn']};
+    const labels={cadastro:['📦','Entrega cadastrada','neutral'],atribuicao:['🛵','Entregador atribuído','neutral'],troca:['↔','Entregador alterado','warn'],despacho:['🚚','Saiu para rota','route'],entregue:['✓','Entrega concluída','ok'],nao_entregue:['×','Entrega não realizada','late'],correcao:['↶','Status corrigido','warn'],conferencia:['✓','Nota conferida','ok'],estorno:['↶','Conferência reaberta','warn'],reenvio:['↻','Entrega reenviada','warn'],edicao:['✎','Dados da entrega editados','neutral']};
     const nome=(id,gravado)=>gravado||(id?opcoes.motoboy(id):'');
     const descricao=v=>{switch(v.tipo){case 'cadastro':return v.vendedor?'Vendedor: '+v.vendedor:'';case 'atribuicao':case 'despacho':case 'entregue':return nome(v.motoboy,v.nome);case 'reenvio':return 'Novo prazo iniciado'+(v.motoboy?' · '+nome(v.motoboy,v.nome):'');case 'troca':return `${nome(v.anterior,v.nome_anterior)} → ${nome(v.motoboy,v.nome)}`;case 'nao_entregue':return v.motivo?'Motivo: '+v.motivo:'';case 'correcao':return `${v.anterior} → ${v.novo} · correção, sem nova tentativa`;case 'estorno':return v.motivo||'';default:return '';}};
+    const htmlAlteracoes=v=>v.tipo==='edicao'&&v.alteracoes?`<div class="small mt-1">${Object.entries(v.alteracoes).map(([k,a])=>`<div class="mb-1" style="overflow-wrap:anywhere"><strong>${escape(GRSHistorico.camposEdicao[k]||k)}:</strong> ${escape(texto(a.anterior))} → ${escape(texto(a.novo))}</div>`).join('')}</div>`:'';
     const inicio=GRSHistorico.inicioOriginal(e),fimHistorico=terminal(e)?ts(e.timestamp_conclusao):agora();
     const pausas=GRSAlmoco.pronto()&&inicio&&fimHistorico?GRSAlmoco.trechos(e,inicio,fimHistorico):[];
     const grupos=new Map();for(const v of eventos){const k=GRSHistorico.tentativa(v);if(!grupos.has(k))grupos.set(k,[]);grupos.get(k).push(v);}
@@ -87,7 +88,7 @@
       const fim=k===n&&!terminal(e)?agora():ultimo&&ultimo.tipo!=='correcao'?ts(ultimo.timestamp):null;
       const dur=primeiro&&fim&&fim>=primeiro.timestamp?duracao(Math.floor(Math.max(0,fim-primeiro.timestamp-GRSAlmoco.descontar(e,primeiro.timestamp,fim))/MIN)):null;
       const pausasGrupo=pausas.filter(p=>p.tentativa===k);
-      return `<section class="grs-historico-grupo"><div class="grs-historico-grupo-titulo"><strong>${k}ª tentativa</strong><small>${escape(dur||'')}${k===n&&!terminal(e)?' · Em andamento':''}</small></div><ol class="grs-historico-lista">${lista.map(v=>{const [ico,label,cor]=labels[v.tipo]||['•','Alteração registrada','neutral'];return `<li><span class="grs-evento-icon grs-evento-${cor}" aria-hidden="true">${ico}</span><div class="grs-evento-text"><div class="grs-evento-top"><strong>${escape(label)}</strong><small>${v.estimado?'≈ ':''}${escape(ts(v.timestamp)?dataHora(v.timestamp):'Horário não registrado')}</small></div>${descricao(v)?`<div class="text-muted small">${escape(descricao(v))}</div>`:''}${v.legado?'<small class="text-muted">Registro anterior à atualização</small>':''}</div></li>`;}).join('')}</ol>${pausasGrupo.length?`<div class="grs-almoco-nota mt-2"><strong>Pausas de almoço nesta tentativa</strong>${pausasGrupo.map(p=>`<div class="small">${escape(opcoes.motoboy(p.id))} · ${escape(dataHora(p.inicio))} até ${p.aberto?'agora (em almoço)':escape(dataHora(p.fim))} · ${escape(duracao(Math.floor((p.fim-p.inicio)/MIN)))}</div>`).join('')}</div>`:''}</section>`;
+      return `<section class="grs-historico-grupo"><div class="grs-historico-grupo-titulo"><strong>${k}ª tentativa</strong><small>${escape(dur||'')}${k===n&&!terminal(e)?' · Em andamento':''}</small></div><ol class="grs-historico-lista">${lista.map(v=>{const [ico,label,cor]=labels[v.tipo]||['•','Alteração registrada','neutral'];return `<li><span class="grs-evento-icon grs-evento-${cor}" aria-hidden="true">${ico}</span><div class="grs-evento-text"><div class="grs-evento-top"><strong>${escape(label)}</strong><small>${v.estimado?'≈ ':''}${escape(ts(v.timestamp)?dataHora(v.timestamp):'Horário não registrado')}</small></div>${descricao(v)?`<div class="text-muted small">${escape(descricao(v))}</div>`:''}${htmlAlteracoes(v)}${v.legado?'<small class="text-muted">Registro anterior à atualização</small>':''}</div></li>`;}).join('')}</ol>${pausasGrupo.length?`<div class="grs-almoco-nota mt-2"><strong>Pausas de almoço nesta tentativa</strong>${pausasGrupo.map(p=>`<div class="small">${escape(opcoes.motoboy(p.id))} · ${escape(dataHora(p.inicio))} até ${p.aberto?'agora (em almoço)':escape(dataHora(p.fim))} · ${escape(duracao(Math.floor((p.fim-p.inicio)/MIN)))}</div>`).join('')}</div>`:''}</section>`;
     }).join('');
     return `<div class="row g-2 mb-3">${campo('Tentativas',String(n),'col-4')}${campo('Espera até saída',duracao(s.despacho===null&&e.status==='Pendente'?s.minutos:s.despacho),'col-4')}${campo('Tempo da tentativa',duracao(s.minutos),'col-4')}</div>${htmlOriginal(e)}${legacy?'<div class="grs-historico-nota my-3">Histórico parcial: registros antigos exibem apenas informações disponíveis, com horários estimados quando necessário.</div>':''}${html||'<div class="text-muted py-3">Ainda não há eventos registrados nesta entrega.</div>'}`;
   }
@@ -100,14 +101,15 @@
     const despachos=validos.map(({e})=>calcular(e,now)).filter(s=>s.despacho!==null);
     return {total:validos.length,cumpridos,atrasadas,criticas,percentual:validos.length?100*cumpridos/validos.length:null,media:validos.length?Math.round(validos.reduce((a,{s})=>a+s.ms/MIN,0)/validos.length):null,mediaDespacho:despachos.length?Math.round(despachos.reduce((a,s)=>a+s.despacho,0)/despachos.length):null};
   }
-  let modal, selecionada, buscar, opcoes, focoAnterior, aba="info";
+  let modal, selecionada, buscar, opcoes, focoAnterior, aba="info", editOriginal=null, editandoSalvando=false;
   function criarModal() {
     if (modal) return modal;
     modal=document.createElement('div');modal.className='modal fade';modal.id='modalDetalhesEntrega';modal.tabIndex=-1;modal.setAttribute('aria-labelledby','grs-detalhes-titulo');
-    modal.innerHTML=`<div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable"><div class="modal-content grs-detalhes-shell"><div class="modal-header grs-detalhes-header"><div><small class="opacity-75">Detalhes da entrega</small><h5 id="grs-detalhes-titulo" class="modal-title fw-bold mb-0"></h5></div><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button></div><div class="grs-detalhes-tabs" role="tablist" aria-label="Detalhes da entrega"><button type="button" role="tab" aria-selected="true" data-grs-tab="info">Informações</button><button type="button" role="tab" aria-selected="false" data-grs-tab="historico">Histórico da entrega</button></div><div class="modal-body" id="grs-detalhes-corpo" role="tabpanel"></div><div class="modal-footer"><button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Fechar</button></div></div></div>`;
+    modal.innerHTML=`<div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable"><div class="modal-content grs-detalhes-shell"><div class="modal-header grs-detalhes-header"><div><small class="opacity-75">Detalhes da entrega</small><h5 id="grs-detalhes-titulo" class="modal-title fw-bold mb-0"></h5></div><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button></div><div class="grs-detalhes-tabs" role="tablist" aria-label="Detalhes da entrega"><button type="button" role="tab" aria-selected="true" data-grs-tab="info">Informações</button><button type="button" role="tab" aria-selected="false" data-grs-tab="historico">Histórico da entrega</button><button type="button" role="tab" aria-selected="false" data-grs-tab="editar" hidden>Editar entrega</button></div><div class="modal-body" id="grs-detalhes-corpo" role="tabpanel"></div><div class="modal-footer"><button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Fechar</button></div></div></div>`;
     document.body.appendChild(modal);
-    modal.querySelectorAll("[data-grs-tab]").forEach(b=>b.addEventListener("click",()=>{aba=b.dataset.grsTab;atualizarModal();modal.querySelector("#grs-detalhes-corpo").scrollTop=0;}));
-    modal.addEventListener('hidden.bs.modal',()=>{selecionada=null;buscar=null;if(focoAnterior?.isConnected)focoAnterior.focus();focoAnterior=null;});
+    modal.querySelectorAll("[data-grs-tab]").forEach(b=>b.addEventListener("click",()=>{if(editandoSalvando||b.dataset.grsTab===aba)return;editOriginal=null;aba=b.dataset.grsTab;atualizarModal();modal.querySelector("#grs-detalhes-corpo").scrollTop=0;}));
+    modal.addEventListener('hide.bs.modal',ev=>{if(editandoSalvando)ev.preventDefault();});
+    modal.addEventListener('hidden.bs.modal',()=>{editOriginal=null;selecionada=null;buscar=null;if(focoAnterior?.isConnected)focoAnterior.focus();focoAnterior=null;});
     return modal;
   }
   function campo(nome,v,classe='col-6') { return `<div class="${classe}"><div class="grs-info-item"><div class="grs-detalhes-label">${escape(nome)}</div><div class="grs-detalhes-valor">${escape(texto(v))}</div></div></div>`; }
@@ -120,14 +122,39 @@
     const info=s.pausada?textoInline(s):s.fim?(s.naoEntregue?'Finalizada sem entrega':s.atrasada?`${s.atraso} min acima do prazo`:'Finalizada dentro do prazo'):s.atrasada?`${s.atraso} min de atraso`:`${s.restante} min restantes`;
     return `<section class="grs-sla-painel"><div class="d-flex align-items-center justify-content-between gap-2 flex-wrap"><strong>${GRSHistorico.tentativa(e)>1?"Prazo da tentativa atual":"Prazo de entrega"}</strong><span class="grs-sla-chip grs-sla-${situacao}">${escape(s.rotulo)}</span></div><div class="d-flex align-items-baseline justify-content-between gap-2 flex-wrap mt-1"><span class="grs-sla-tempo">${s.estimado?'≈ ':''}${duracao(s.minutos)}</span><small class="text-muted">${escape(info)}</small></div><div class="grs-sla-track" role="progressbar" aria-label="Tempo de entrega em relação ao prazo máximo" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(percentual)}"><div class="grs-sla-fill grs-sla-${situacao}" style="width:${percentual}%"></div></div><div class="d-flex justify-content-between flex-wrap gap-1 mt-2 small text-muted"><span>Recomendado: ${s.p.ideal} min · Limite: ${s.p.maximo} min</span><span>${s.pausada?"Vencimento em pausa":`Prazo até: ${escape(dataHora(s.inicio+s.p.maximo*MIN+s.pausaMs))}`}</span></div><div class="row g-2 mt-2">${campo('Espera até despacho',s.despacho===null?(!s.fim&&e.status==='Pendente'?duracao(s.minutos):'—'):duracao(s.despacho),'col-12 col-md-4')}${campo('Tempo em rota',duracao(s.tempoRota),'col-12 col-md-4')}${campo('Tempo total',duracao(s.minutos),'col-12 col-md-4')}</div>${s.pausaMs>0||s.pausada?`<small class="d-block text-muted mt-2">${s.pausada?'Entregador em almoço. A entrega pode ter sido realizada, mas ainda aguarda confirmação. ':''}Tempo descontado de almoço: ${escape(duracao(Math.floor(s.pausaMs/MIN)))}.</small>`:''}${s.estimado?'<small class="d-block text-muted mt-2">Estimativa: início de registro antigo, com precisão de minutos.</small>':''}</section>`;
   }
+  function renderEditar(e,corpo){
+    if(editOriginal)return; // Não reconstruir o formulário a cada atualização do relógio ou Firebase.
+    editOriginal={...e};
+    const bloqueado=GRSHistorico.conferida(e), disabled=bloqueado?' disabled':'';
+    const input=(k,classe='col-12',max=500)=>`<div class="${classe}"><label class="form-label small fw-bold" for="grs-edit-${k}">${escape(GRSHistorico.camposEdicao[k])}</label><input class="form-control" id="grs-edit-${k}" name="${k}" maxlength="${max}" value="${escape(e[k]??'')}" required></div>`;
+    const pagamentos=['Dinheiro','Cartão','PIX','Marcado','Pago / Faturado'];
+    if(e.pagamento&&!pagamentos.includes(e.pagamento))pagamentos.unshift(String(e.pagamento));
+    corpo.innerHTML=`<form id="grs-edit-form"><section class="grs-info-card"><div class="d-flex justify-content-between align-items-center gap-2 flex-wrap mb-2"><strong>Corrigir dados da entrega</strong><span class="badge bg-secondary">DAV #${escape(e.dav)}</span></div><p class="small text-muted mb-3">As alterações ficam registradas no histórico. O entregador, a situação e os horários permanecem os mesmos.</p><div class="row g-3">${input('cliente','col-12 col-md-6')}${input('vendedor','col-12 col-md-6')}${input('endereco')}<div class="col-12 col-md-6"><label for="grs-edit-valor" class="form-label small fw-bold">Valor (R$)</label><input type="text" inputmode="decimal" class="form-control" name="valor" id="grs-edit-valor" value="${escape(e.valor??'')}" required${disabled}></div><div class="col-12 col-md-6"><label for="grs-edit-pagamento" class="form-label small fw-bold">Pagamento</label><select name="pagamento" id="grs-edit-pagamento" class="form-select" required${disabled}>${pagamentos.map(v=>`<option value="${escape(v)}"${v===e.pagamento?' selected':''}>${escape(v)}</option>`).join('')}</select></div><div class="col-12"><label for="grs-edit-obs" class="form-label small fw-bold">Observações</label><textarea name="observacoes" id="grs-edit-obs" class="form-control" rows="3" maxlength="2000">${escape(e.observacoes??'')}</textarea></div></div>${bloqueado?'<div class="alert alert-warning small mt-3 mb-0">Nota conferida: valor e pagamento estão bloqueados até reabrir a conferência.</div>':''}<p class="small text-muted mt-3 mb-0">Corrigir o endereço não troca automaticamente o entregador. Use a ação de troca existente se necessário.</p><div class="small mt-2" id="grs-edit-msg" role="status" aria-live="polite"></div><div class="d-flex justify-content-end gap-2 mt-3"><button type="button" class="btn btn-outline-secondary" id="grs-edit-cancelar">Cancelar</button><button type="submit" class="btn btn-custom-primary" id="grs-edit-salvar">Salvar alterações</button></div></section></form>`;
+    const form=corpo.querySelector('form'),msg=form.querySelector('#grs-edit-msg'),btn=form.querySelector('#grs-edit-salvar');
+    form.querySelector('#grs-edit-cancelar').onclick=()=>{editOriginal=null;aba='info';atualizarModal();};
+    form.onsubmit=async ev=>{
+      ev.preventDefault();if(editandoSalvando)return;
+      const dados=Object.fromEntries(new FormData(form));
+      const original=editOriginal;
+      editandoSalvando=true;btn.disabled=true;btn.textContent='Salvando…';
+      const controles=[...form.elements].filter(el=>!el.disabled&&el!==btn);controles.forEach(el=>el.disabled=true);
+      msg.textContent='';
+      let r;try{r=await opcoes.editar(original,dados);}catch(err){r={erro:'Não foi possível salvar. Tente novamente.'};}
+      finally{editandoSalvando=false;controles.forEach(el=>el.disabled=false);btn.disabled=false;btn.textContent='Salvar alterações';}
+      if(r?.ok||r?.semAlteracao){editOriginal=null;aba=r.ok?'historico':'info';atualizarModal();corpo.scrollTop=0;}
+      else{msg.className='small mt-2 text-danger';msg.textContent=r?.erro||'Não foi possível salvar.';}
+    };
+  }
   function atualizarModal() {
     if (!selecionada || !buscar || !modal) return;
     const e=buscar(selecionada), corpo=modal.querySelector('#grs-detalhes-corpo');
-    if (!e) {corpo.textContent='Esta entrega não está mais disponível.';return;}
+    if (!e) {if(!editandoSalvando){editOriginal=null;corpo.textContent='Esta entrega não está mais disponível.';}return;}
     const pausada=GRSAlmoco.pausada(e), statusClass=pausada?'grs-badge-almoco':badgeStatus(e);
     const confer=texto(e.status_conferencia || (e.conferida?'Conferida':'Em aberto'));
     modal.querySelector('#grs-detalhes-titulo').textContent=`DAV #${texto(e.dav)}`;
     modal.querySelectorAll("[data-grs-tab]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.grsTab===aba)));
+    modal.querySelector('[data-grs-tab="editar"]').hidden=typeof opcoes.editar!=='function';
+    if(aba==='editar'&&typeof opcoes.editar==='function'){renderEditar(e,corpo);return;}
     if(aba==="historico"){corpo.innerHTML=htmlHistorico(e);return;}
     corpo.innerHTML=`
       <section class="grs-detalhes-hero mb-3">
@@ -171,7 +198,7 @@
       </div>
       ${pausada?`<div class="grs-almoco-nota mb-3">Entregador em almoço. Situação anterior: ${escape(e.status)}. A entrega pode já ter sido realizada; aguardando confirmação.</div>`:""}${htmlSLA(e)}${htmlOriginal(e)}`;
   }
-  function abrir(e,lookup,opts) { if(!e)return;aba="info";focoAnterior=document.activeElement;selecionada=String(e.firebaseKey || e.id);buscar=lookup;opcoes=opts;criarModal();atualizarModal();bootstrap.Modal.getOrCreateInstance(modal).show(); }
+  function abrir(e,lookup,opts) { if(!e)return;editOriginal=null;aba="info";focoAnterior=document.activeElement;selecionada=String(e.firebaseKey || e.id);buscar=lookup;opcoes=opts;criarModal();atualizarModal();bootstrap.Modal.getOrCreateInstance(modal).show(); }
   function tornarClicavel(el,fn) {
     el.classList.add('grs-entrega-clicavel');el.tabIndex=0;el.title='Clique para ver os detalhes da entrega';
     const interativo=t=>t.closest('button, a, select, input, textarea, label, [role="button"]');

@@ -9,7 +9,7 @@
  const dataISO=n=>ts(n)?new Date(n-10800000).toISOString().slice(0,10):'';
  const hora=n=>ts(n)?new Date(n).toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit'}):'';
  const dataOperacao=(e,fallback='')=>dataISO(e.timestamp_reenvio)||fallback||e.data_lancamento||'';
- const importada=e=>/^importado de excel$/i.test(String(e.observacoes||'').trim());
+ const importada=e=>e.importada_excel===true||/^importado de excel$/i.test(String(e.observacoes||'').trim());
  function legado(e,campo){
    if(importada(e))return null;
    const d=String(e.data_lancamento||''),h=String(e[campo]||'');
@@ -41,6 +41,29 @@
  function novo(e,key,stamp,nome){
    return {...e,tentativa:1,historico:{[`${key}_000`]:{tipo:'cadastro',timestamp:stamp,tentativa:1,vendedor:String(e.vendedor||'')},[`${key}_001`]:{tipo:'atribuicao',timestamp:stamp,tentativa:1,motoboy:String(e.motoboy||''),nome:String(nome||'')}}};
  }
+ const camposEdicao={cliente:'Cliente',endereco:'Endereço',vendedor:'Vendedor',valor:'Valor',pagamento:'Pagamento',observacoes:'Observações'};
+ const conferida=e=>Boolean(e.conferida)||String(e.status_conferencia||'').toLowerCase()==='conferida';
+ const textoCampo=(e,k)=>String(e?.[k]??'').trim();
+ function prepararEdicao(e, dados){
+   if(!dados||typeof dados!=='object')return {erro:'Dados de edição inválidos.'};
+   const cambios={};
+   for(const k of Object.keys(camposEdicao)){
+     if(!Object.prototype.hasOwnProperty.call(dados,k))continue;
+     if(typeof dados[k]!=='string')return {erro:'Dados de edição inválidos.'};
+     let novo=dados[k].trim(),anterior=textoCampo(e,k);
+     if(k==='valor'){
+       if(!/^\d+(?:[.,]\d{1,2})?$/.test(novo)||!Number.isFinite(Number(novo.replace(',','.'))))return {erro:'Informe um valor válido, não negativo, com até duas casas decimais.'};
+       novo=Number(novo.replace(',','.')).toFixed(2);
+       if(anterior&&Number(anterior.replace(',','.'))===Number(novo))continue;
+     }else if(novo===anterior)continue;
+     if(['cliente','endereco','vendedor','pagamento'].includes(k)&&!novo)return {erro:`Preencha ${camposEdicao[k].toLowerCase()}.`};
+     if(novo.length>(k==='observacoes'?2000:500))return {erro:`${camposEdicao[k]} excede o limite de caracteres.`};
+     if(k==='pagamento'&&!['Dinheiro','Cartão','PIX','Marcado','Pago / Faturado'].includes(novo))return {erro:'Selecione uma forma de pagamento válida.'};
+     if(conferida(e)&&['valor','pagamento'].includes(k))return {erro:'Reabra a conferência antes de alterar valor ou pagamento.'};
+     cambios[k]={anterior,novo};
+   }
+   return {cambios};
+ }
  // Uma transação no nó da entrega conserva o status e seus eventos juntos.
  // A expectativa impede cliques antigos de finalizar ou reenviar uma tentativa diferente.
  function mudar(atual,esperado,acao,opts,key,stamp,agora){
@@ -63,6 +86,14 @@
      d.motoboy=String(opts.motoboy);add('troca',{anterior:String(atual.motoboy),nome_anterior:String(nomes[String(atual.motoboy)]||''),...motorista(d.motoboy)});
    }else if(acao==='conferencia'&&Boolean(atual.conferida)!==Boolean(opts.status)){
      d.conferida=Boolean(opts.status);d.status_conferencia=d.conferida?'Conferida':'Em Aberto';add(d.conferida?'conferencia':'estorno');
+   }else if(acao==='edicao'){
+     // Não sobrescrever dados modificados em outra sessão enquanto o formulário estava aberto.
+     if(Object.keys(camposEdicao).some(k=>textoCampo(atual,k)!==textoCampo(esperado,k))||conferida(atual)!==conferida(esperado))return;
+     const {erro,cambios}=prepararEdicao(atual,opts.dados);
+     if(erro||!Object.keys(cambios).length)return;
+     if(importada(atual))d.importada_excel=true;
+     for(const [k,v] of Object.entries(cambios))d[k]=v.novo;
+     add('edicao',{alteracoes:cambios});
    }else if(acao==='reenvio'&&atual.status==='Não Entregue'){
      if(!['1','2','3','4'].includes(String(opts.motoboy)))return;
      d.tentativa=n+1;d.timestamp_reenvio=stamp;d.hora_reenvio=hora(agora);d.status='Pendente';d.motoboy=String(opts.motoboy);limparRota();limparFim();
@@ -73,5 +104,5 @@
    if(!atual.historico||!Object.keys(atual.historico).length)d.historico_parcial=true;
    d.historico=registrar(atual,key,stamp,l);return d;
  }
- root.GRSHistorico={tentativa,ordenar,dataOperacao,hora,inicioOriginal,eventos,novo,mudar};
+ root.GRSHistorico={tentativa,ordenar,dataOperacao,hora,inicioOriginal,eventos,novo,mudar,prepararEdicao,camposEdicao,conferida};
 })(typeof window!=='undefined'?window:globalThis);

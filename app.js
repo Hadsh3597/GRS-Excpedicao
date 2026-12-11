@@ -55,7 +55,15 @@ function iniciarSLA() {
 }
 function abrirDetalhesEntrega(e) {
   GRSSLA.abrir(e,key=>window.entregasGlobais.find(x=>String(x.firebaseKey||x.id)===key),{
-    motoboy:nomeMotoboy,moeda:formatarMoeda,data:x=>formatarDataCompleta(obterDataEntregaISO(x))
+    motoboy:nomeMotoboy,moeda:formatarMoeda,data:x=>formatarDataCompleta(obterDataEntregaISO(x)),
+    editar:async (original,dados)=>{
+      if(!GRSControle.conectado())return {erro:'Sem conexão. Aguarde a reconexão e tente novamente.'};
+      const validacao=GRSHistorico.prepararEdicao(original,dados);
+      if(validacao.erro)return {erro:validacao.erro};
+      if(!Object.keys(validacao.cambios).length)return {semAlteracao:true};
+      if(!await atualizarEntrega(original.id,'edicao',{dados},original,true))return {erro:'Não foi possível salvar. A entrega pode ter sido alterada em outra tela ou a gravação foi recusada. Confira os dados antes de tentar novamente.'};
+      exibirToastConfirmacao('✅ Entrega atualizada!');return {ok:true};
+    }
   });
 }
 
