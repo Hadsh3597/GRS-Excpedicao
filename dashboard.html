@@ -66,7 +66,7 @@
       <div class="col-md-2"><input type="date" id="filtro-data" class="form-control" onchange="filtrarETabela()" title="Filtrar por Data"></div>
       <div class="col-md-2"><select id="filtro-vendedor" class="form-select" onchange="filtrarETabela()"><option value="">Todos os Vendedores</option></select></div>
       <div class="col-md-2"><select id="filtro-motoboy" class="form-select" onchange="filtrarETabela()"><option value="">Todos os Motoboys</option></select></div>
-      <div class="col-md-2"><select id="filtro-status" class="form-select" onchange="filtrarETabela()"><option value="">Todos os Status</option><option value="Pendente">Pendente</option><option value="Na Rota">Na Rota</option><option value="Entregue">Entregue</option><option value="Não Entregue">Não Entregue</option><option value="Almoço">Entregador em almoço</option></select></div>
+      <div class="col-md-2"><select id="filtro-status" class="form-select" onchange="filtrarETabela()"><option value="">Todos os Status</option><option value="Pendente">Pendente</option><option value="Na Rota">Na Rota</option><option value="Entregue">Entregue</option><option value="Não Entregue">Não Entregue</option><option value="Almoço">Em almoço (prazo pausado)</option></select></div>
       <div class="col-md-1"><button class="btn btn-outline-secondary w-100 px-1" onclick="limparFiltros()" title="Limpar Filtros">Limpar</button></div>
     </div></div></div>
 
@@ -117,9 +117,9 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-<script src="historico.js?v=4.1-edicao"></script>
-  <script src="almoco.js?v=1"></script>
-  <script src="sla.js?v=5.2-edicao"></script>
+<script src="historico.js?v=4.2-viagens"></script>
+  <script src="almoco.js?v=2-rota"></script>
+  <script src="sla.js?v=5.3-viagens"></script>
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
   import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";

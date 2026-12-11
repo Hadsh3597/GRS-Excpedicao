@@ -3,10 +3,9 @@
  'use strict';
  let dados={},pronto=false,erro=false;
  const ts=v=>typeof v==='number'&&Number.isFinite(v)&&v>0?v:null;
- const terminal=e=>['Entregue','Não Entregue'].includes(e.status);
  const ativa=id=>{if(!pronto)return false;const d=dados[String(id)];return !!(d?.ativa&&ts(d.intervalos?.[d.ativa]?.inicio)&&!ts(d.intervalos[d.ativa].fim));};
  const inicioAtivo=id=>ativa(id)?dados[String(id)].intervalos[dados[String(id)].ativa].inicio:null;
- const pausada=e=>!terminal(e)&&ativa(e.motoboy);
+ const pausada=e=>e.status==='Na Rota'&&ativa(e.motoboy);
  function carregar(v){dados=v&&typeof v==='object'?v:{};pronto=true;erro=false;}
  function falhou(){pronto=false;erro=true;}
  // Transação no nó do entregador, com pré-condição para cliques concorrentes.
@@ -19,19 +18,21 @@
    intervalos[chave]={inicio:stamp};return {ativa:chave,intervalos};
  }
  const chaveAtiva=id=>dados[String(id)]?.ativa||null;
- // Janela de atribuição/abertura reconstruída pelo histórico já existente.
- // Entregas encerradas não descontam almoço até serem reabertas/reenviadas.
+ // Reconstrói somente os intervalos em rota, por tentativa e entregador.
+ // A espera pendente (inclusive após reenvio ou correção) nunca desconta almoço.
  function janelas(e,fim){
    const eventos=root.GRSHistorico.eventos(e).filter(v=>ts(v.timestamp)).sort((a,b)=>a.timestamp-b.timestamp||String(a.chave||'').localeCompare(String(b.chave||'')));
    const inicio=root.GRSHistorico.inicioOriginal(e);if(!inicio||fim<=inicio)return [];
    const atrib=eventos.find(v=>v.tipo==='atribuicao'&&v.motoboy),troca=eventos.find(v=>v.tipo==='troca'&&v.anterior);
-   let id=String(atrib?.motoboy||troca?.anterior||e.motoboy),aberta=true,desde=inicio,tentativa=1;
-   const out=[];function fechar(t){if(aberta&&t>desde)out.push({id,inicio:desde,fim:t,tentativa});desde=t;}
+   let id=String(atrib?.motoboy||troca?.anterior||e.motoboy),emRota=false,desde=inicio,tentativa=1;
+   const out=[];
+   function fechar(t){if(emRota&&t>desde)out.push({id,inicio:desde,fim:t,tentativa});desde=t;}
    for(const v of eventos){const t=v.timestamp;if(t<inicio||t>fim)continue;
-     if(v.tipo==='reenvio'){fechar(t);aberta=true;id=String(v.motoboy||id);tentativa=root.GRSHistorico.tentativa(v);}
-     else if(['atribuicao','troca','despacho'].includes(v.tipo)&&v.motoboy&&String(v.motoboy)!==id){fechar(t);id=String(v.motoboy);}
-     else if(['entregue','nao_entregue'].includes(v.tipo)){fechar(t);aberta=false;}
-     else if(v.tipo==='correcao'&&!aberta&&['Na Rota','Pendente'].includes(v.novo)){desde=t;aberta=true;}
+     if(v.tipo==='reenvio'){fechar(t);emRota=false;id=String(v.motoboy||id);tentativa=root.GRSHistorico.tentativa(v);}
+     else if(v.tipo==='despacho'){fechar(t);id=String(v.motoboy||id);tentativa=root.GRSHistorico.tentativa(v);emRota=true;}
+     else if(['atribuicao','troca'].includes(v.tipo)&&v.motoboy&&String(v.motoboy)!==id){fechar(t);id=String(v.motoboy);}
+     else if(['entregue','nao_entregue'].includes(v.tipo)){fechar(t);emRota=false;}
+     else if(v.tipo==='correcao'&&['Na Rota','Pendente'].includes(v.novo)){fechar(t);emRota=v.novo==='Na Rota';}
    }
    fechar(fim);return out;
  }

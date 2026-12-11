@@ -61,7 +61,12 @@ function abrirDetalhesEntrega(e) {
       const validacao=GRSHistorico.prepararEdicao(original,dados);
       if(validacao.erro)return {erro:validacao.erro};
       if(!Object.keys(validacao.cambios).length)return {semAlteracao:true};
-      if(!await atualizarEntrega(original.id,'edicao',{dados},original,true))return {erro:'Não foi possível salvar. A entrega pode ter sido alterada em outra tela ou a gravação foi recusada. Confira os dados antes de tentar novamente.'};
+      const candidato={...original,...Object.fromEntries(Object.entries(validacao.cambios).map(([k,v])=>[k,v.novo]))};
+      const mudouIdentidade=GRSControle.identidadeCadastro(original)!==GRSControle.identidadeCadastro(candidato);
+      if(mudouIdentidade){
+        const r=await editarIdentidadeEntrega(original,dados);
+        if(r.erro)return r;
+      }else if(!await atualizarEntrega(original.id,'edicao',{dados},original,true))return {erro:'Não foi possível salvar. A entrega pode ter sido alterada em outra tela ou a gravação foi recusada. Confira os dados antes de tentar novamente.'};
       exibirToastConfirmacao('✅ Entrega atualizada!');return {ok:true};
     }
   });
@@ -377,19 +382,24 @@ window.salvarEntrega = async function(event) {
     status_conferencia: "Em Aberto"
   };
   try {
-    // Confere novamente no banco antes de gravar, inclusive registros criados em outra tela.
+    // Chave independente da DAV; verifica os quatro campos na mesma transação.
     const snap = await dbRefEntregas.once("value");
-    if (GRSControle.duplicada(converterSnapshot(snap),dav,entrega.data_lancamento)) {
-      GRSControle.mensagemCadastro(`DAV #${dav} já cadastrada nesta data. Use o histórico ou o reenvio da entrega existente.`,true);
+    if (GRSControle.duplicada(converterSnapshot(snap),entrega,entrega.data_lancamento)) {
+      GRSControle.mensagemCadastro("Entrega duplicada: DAV, valor, vendedor e cliente iguais nesta data.",true);
       return;
     }
-    // Chave determinística para novas DAVs: dois operadores na v5 não conseguem
-    // criar simultaneamente o mesmo número na mesma data. Mantém chaves legadas.
-    const refNova = dbRefEntregas.child(GRSControle.chaveCadastro(dav,entrega.data_lancamento));
+    const refNova = dbRefEntregas.push();
     const eventoKey = refNova.child("historico").push().key;
     const novo = GRSHistorico.novo(entrega,eventoKey,timestampServidor(),nomeMotoboy(entrega.motoboy));
-    const gravacao = await refNova.transaction(atual=>atual==null?novo:undefined,undefined,false);
-    if(!gravacao.committed){GRSControle.mensagemCadastro(`DAV #${dav} já cadastrada por outro operador. Confira a lista.`,true);return;}
+    const gravacao = await dbRefEntregas.transaction(atual=>{
+      const lista=converterSnapshot({val:()=>atual});
+      if(GRSControle.duplicada(lista,entrega,entrega.data_lancamento)||atual?.[refNova.key])return;
+      // O ID numérico continua compatível com os botões e módulos antigos.
+      const ids=new Set(lista.map(e=>String(e.id)));let id=novo.id;
+      while(ids.has(String(id)))id++;
+      return {...(atual||{}),[refNova.key]:{...novo,id}};
+    },undefined,false);
+    if(!gravacao.committed){GRSControle.mensagemCadastro("Entrega duplicada ou cadastro concorrente. Confira DAV, valor, vendedor e cliente.",true);return;}
     elemento("form-entrega").reset();
     elemento("motoboy").value = "1";
     elemento("status-geocoding").textContent = "";
@@ -402,6 +412,30 @@ window.salvarEntrega = async function(event) {
 
 function dataOperacaoEntrega(e) { return GRSHistorico.dataOperacao(e,obterDataEntregaISO(e)); }
 const entregasEmAtualizacao = new Set();
+async function editarIdentidadeEntrega(original,dados){
+  const key=original.firebaseKey;
+  if(!key||entregasEmAtualizacao.has(key))return {erro:'Aguarde a atualização da entrega.'};
+  entregasEmAtualizacao.add(key);
+  try{
+    const eventoKey=dbRefEntregas.child(key).child('historico').push().key;
+    const nomes=Object.fromEntries(Object.entries(nomesMotoboys).map(([id,v])=>[id,v.nome]));
+    let duplicou=false;
+    await dbRefEntregas.once('value');
+    const r=await dbRefEntregas.transaction(atual=>{
+      duplicou=false;
+      const nova=GRSHistorico.mudar(atual?.[key],original,'edicao',{dados,nomes},eventoKey,timestampServidor(),GRSSLA.agora());
+      if(!nova)return;
+      const dias=[obterDataEntregaISO(nova),dataOperacaoEntrega(nova)];
+      duplicou=GRSControle.duplicada(converterSnapshot({val:()=>atual}),nova,dias,key);
+      if(duplicou)return;
+      return {...atual,[key]:nova};
+    },undefined,false);
+    if(!r.committed)return {erro:duplicou?'Entrega duplicada: DAV, valor, vendedor e cliente iguais nesta data.':'A entrega foi alterada em outra tela. Confira os dados e tente novamente.'};
+    return {ok:true};
+  }catch(erro){return {erro:'Não foi possível salvar: '+erro.message};}
+  finally{entregasEmAtualizacao.delete(key);}
+}
+
 async function atualizarEntrega(id, acao, opcoes={}, esperado=null, silencioso=false) {
   const entrega = esperado || encontrarEntregaPorId(id);
   if (!entrega?.firebaseKey || entregasEmAtualizacao.has(entrega.firebaseKey)) return false;
@@ -552,6 +586,7 @@ function renderizarListaMotoboy(id) {
   const filtro = valorElemento("filtro-data-motoboy");
   elemento("titulo-motoboy").textContent = `Entregas do Motoboy - ${nomeMotoboy(id)}`;
   atualizarAlmocoUI();
+  GRSViagens.renderizar();
   const lista = window.entregasGlobais.filter(e => String(e.motoboy)===String(id) && (!filtro || dataOperacaoEntrega(e)===filtro));
   c.innerHTML = "";
   if (!lista.length) return c.innerHTML = `<div class="text-center text-muted py-5">Nenhuma entrega encontrada.</div>`;
@@ -567,7 +602,7 @@ function atualizarAlmocoUI(){
   btn.disabled=almocoOcupado||!pronto||!GRSControle.conectado();
   btn.textContent=almocoOcupado?"Salvando…":ativa?"Encerrar almoço":"Iniciar almoço";
   btn.className=`btn btn-sm ${ativa?"btn-success":"btn-outline-secondary"}`;
-  label.textContent=!pronto?(GRSAlmoco.erro()?"Situação do almoço indisponível":"Carregando situação do almoço…"):ativa?`Em almoço desde ${new Date(GRSAlmoco.inicioAtivo(id)).toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo",dateStyle:"short",timeStyle:"short"})} · Prazos pausados`:"Disponível para entregas";
+  label.textContent=!pronto?(GRSAlmoco.erro()?"Situação do almoço indisponível":"Carregando situação do almoço…"):ativa?`Em almoço desde ${new Date(GRSAlmoco.inicioAtivo(id)).toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo",dateStyle:"short",timeStyle:"short"})} · Pausa apenas nas entregas em rota`:"Disponível para entregas";
 }
 function iniciarAlmoco(){
   const ref=db.ref("configuracoes/almocos");
@@ -578,7 +613,7 @@ function iniciarAlmoco(){
     const anterior=GRSAlmoco.chaveAtiva(id),nome=nomeMotoboy(id);
     almocoOcupado=true;atualizarAlmocoUI();
     try{
-      if(!await GRSControle.perguntar(anterior?"Encerrar almoço":"Iniciar almoço",anterior?`${nome} voltou? Os prazos das entregas em aberto voltarão a contar.`:`${nome} vai almoçar? As entregas em aberto indicarão que aguardam confirmação e seus prazos ficarão pausados até o retorno.`))return;
+      if(!await GRSControle.perguntar(anterior?"Encerrar almoço":"Iniciar almoço",anterior?`${nome} voltou? Os prazos das entregas em rota voltarão a contar. As pendentes já estão contando normalmente.`:`${nome} vai almoçar? Somente as entregas em rota terão o prazo pausado até o retorno. As pendentes continuarão contando normalmente.`))return;
       if(!GRSControle.conectado())throw new Error("Sem conexão com Firebase.");
       const no=ref.child(id),chave=no.child("intervalos").push().key;
       const r=await no.transaction(atual=>GRSAlmoco.mudar(atual,anterior,chave,timestampServidor()),undefined,false);
@@ -1977,6 +2012,7 @@ document.addEventListener("DOMContentLoaded", () => {
   elemento("btnConfirmarAvisoAlerta").onclick = () => { modalAvisoInstance?.hide(); setTimeout(exibirProximoAviso, 300); };
   GRSControle.iniciar();
   iniciarAlmoco();
+  GRSViagens.iniciar();
   iniciarSLA();
   iniciarListenersFirebase();
   renderizarListas();

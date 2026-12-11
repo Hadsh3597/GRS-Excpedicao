@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="style.css?v=8">
   <link rel="stylesheet" href="sla.css?v=5.2">
   <link rel="stylesheet" href="controle.css?v=5.2">
+  <link rel="stylesheet" href="viagens.css?v=1">
 
   <script>
     (function () {
@@ -30,6 +31,58 @@
     html[data-theme="dark"] .controle-kpi[data-controle-status="Espera30"].is-wait-alert { color: #ff858e; }
     .controle-kpi[data-controle-status="Espera30"].is-wait-alert span,
     .controle-kpi[data-controle-status="Espera30"].is-wait-alert strong { color: inherit; opacity: 1; }
+
+    /* Cabeçalho administrativo dos entregadores: somente apresentação. */
+    #view-motoboy .grs-motoboy-header {
+      --grs-header-accent: #76263d;
+      background: var(--surface); border: 1px solid var(--border-color);
+      border-radius: 14px; overflow: hidden; margin-bottom: 1rem;
+      box-shadow: 0 3px 14px rgba(40,20,35,.045);
+    }
+    html[data-theme="dark"] #view-motoboy .grs-motoboy-header { --grs-header-accent: #e5a2b7; }
+    #view-motoboy .grs-motoboy-top {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+      gap: 14px 20px; padding: 16px 18px;
+      background: linear-gradient(115deg, var(--primary-light), var(--surface) 60%);
+    }
+    #view-motoboy .grs-motoboy-ident { display:flex; align-items:center; gap:12px; min-width:0; }
+    #view-motoboy .grs-motoboy-icon { display:grid; place-items:center; width:44px; height:44px; flex:0 0 44px;
+      background:var(--primary-color); border-radius:12px; color:#fff; }
+    #view-motoboy .grs-motoboy-eyebrow { display:block; color:var(--grs-header-accent); font-size:.65rem;
+      font-weight:750; letter-spacing:.12em; text-transform:uppercase; margin-bottom:2px; }
+    #view-motoboy #titulo-motoboy { color:var(--text-color)!important; font-size:1.15rem; line-height:1.35; letter-spacing:-.025em; overflow-wrap:anywhere; }
+    #view-motoboy #almoco-situacao { display:block; font-size:.76rem; margin-top:3px; line-height:1.4; }
+    #view-motoboy .grs-motoboy-tools { display:flex; align-items:center; flex-wrap:wrap; gap:7px; }
+    #view-motoboy .grs-motoboy-date { display:flex; align-items:center; gap:8px; padding:0 10px; min-height:36px;
+      border:1px solid var(--border-color); background:var(--surface); border-radius:8px; }
+    #view-motoboy .grs-motoboy-date label { font-size:.73rem; font-weight:650; color:var(--muted-color); margin:0; }
+    #view-motoboy #filtro-data-motoboy { border:0; background:transparent; width:132px; padding:3px 0; font-size:.8rem; box-shadow:none; }
+    #view-motoboy .grs-motoboy-header .btn { display:inline-flex; justify-content:center; align-items:center; gap:6px;
+      font-size:.78rem; font-weight:650; min-height:36px; padding:7px 12px; border-radius:8px; white-space:normal; }
+    #view-motoboy .grs-motoboy-header .btn-outline-secondary { background:var(--surface); color:var(--text-color); border-color:var(--border-color); }
+    #view-motoboy .grs-motoboy-header .btn-outline-secondary:hover:not(:disabled) { background:var(--primary-light); border-color:var(--primary-color); }
+    #view-motoboy .grs-motoboy-header .btn:disabled { opacity:.55; cursor:not-allowed; }
+    #view-motoboy .grs-motoboy-header :is(button,input):focus-visible { outline:2px solid var(--grs-header-accent); outline-offset:2px; }
+    #view-motoboy #almoco-toggle.btn-success { color:#fff; background:#19704c; border-color:#19704c; }
+    #view-motoboy #almoco-toggle.btn-success:hover:not(:disabled) { background:#145a3e; }
+    #view-motoboy #viagens-painel { border:0!important; border-top:1px solid var(--border-color)!important; border-radius:0; margin:0!important; box-shadow:none!important; }
+    #view-motoboy .grs-viagens-bar { padding:12px 18px; gap:12px 20px; }
+    #view-motoboy .grs-viagens-situacao { gap:11px; flex:1 1 210px; }
+    #view-motoboy .grs-viagens-situacao strong { font-size:.88rem; line-height:1.35; font-weight:700; }
+    #view-motoboy .grs-viagens-situacao small { font-size:.76rem; margin-top:3px; line-height:1.4; }
+    #view-motoboy .grs-viagens-dot { width:10px; height:10px; box-shadow:0 0 0 5px rgba(108,117,125,.12); }
+    #view-motoboy .grs-viagens-dot.is-rota { background:#438df1; box-shadow:0 0 0 5px rgba(59,130,246,.15); }
+    #view-motoboy .grs-viagens-dot.is-almoco { background:#d97706; box-shadow:0 0 0 5px rgba(217,119,6,.14); }
+    #view-motoboy .grs-viagens-acoes { gap:7px; align-items:center; }
+    #view-motoboy #viagem-acao { background:var(--primary-color); color:#fff; border:1px solid transparent; }
+    #view-motoboy #viagem-acao:hover:not(:disabled) { background:var(--primary-hover); }
+    #view-motoboy #viagem-acao:disabled { background:var(--surface-2); color:var(--muted-color); border-color:var(--border-color); opacity:1; }
+    @media(max-width:700px){
+      #view-motoboy .grs-motoboy-top, #view-motoboy .grs-viagens-bar { padding:12px; }
+      #view-motoboy .grs-motoboy-tools, #view-motoboy .grs-viagens-acoes { width:100%; }
+      #view-motoboy .grs-viagens-acoes .btn { flex:1 1 auto; }
+      #view-motoboy #titulo-motoboy { font-size:1rem; }
+    }
   </style>
 </head>
 
@@ -167,7 +220,7 @@
               <div class="controle-search-row"><div class="controle-busca"><span aria-hidden="true">⌕</span><input type="search" id="controle-busca" class="form-control" aria-label="Buscar entregas" placeholder="Buscar DAV, cliente ou endereço…"></div><button type="button" class="btn btn-sm btn-outline-secondary" id="controle-abrir-filtros" aria-expanded="false" aria-controls="controle-filtros-avancados">Filtros<span id="controle-filtros-indicador"></span></button></div>
               <div id="controle-filtros-avancados" class="controle-filter-grid" hidden>
                 <select id="controle-filtro-motoboy" class="form-select form-select-sm" aria-label="Filtrar por entregador"><option value="">Todos os entregadores</option></select>
-                <select id="controle-filtro-status" class="form-select form-select-sm" aria-label="Filtrar por situação"><option value="">Todas as situações</option><option>Pendente</option><option>Na Rota</option><option>Entregue</option><option>Não Entregue</option><option value="Almoço">Entregador em almoço</option><option value="Espera30">Aguardando há mais de 30 min</option></select>
+                <select id="controle-filtro-status" class="form-select form-select-sm" aria-label="Filtrar por situação"><option value="">Todas as situações</option><option>Pendente</option><option>Na Rota</option><option>Entregue</option><option>Não Entregue</option><option value="Almoço">Em almoço (prazo pausado)</option><option value="Espera30">Aguardando há mais de 30 min</option></select>
                 <select id="controle-ordem" class="form-select form-select-sm" aria-label="Ordenar entregas"><option value="recentes">Mais recentes</option><option value="antigas">Mais antigas</option><option value="situacao">Por situação</option></select>
                 <button type="button" class="btn btn-sm btn-outline-secondary" id="controle-limpar">Limpar filtros</button>
               </div>
@@ -188,16 +241,19 @@
 
       <dialog id="controle-distribuicao-modal" class="controle-dialog controle-distribuicao-dialog"><header><h5>Distribuição dos entregadores</h5><form method="dialog"><button class="btn-close" aria-label="Fechar"></button></form></header><div class="controle-dialog-body"><p class="text-muted small mb-2">Pedidos em aberto conforme os filtros.</p><div id="controle-distribuicao" class="controle-distribuicao-body"></div></div><footer><form method="dialog"><button class="btn btn-outline-secondary btn-sm">Fechar</button></form></footer></dialog>
       <div id="view-motoboy" class="d-none">
-        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-          <div><h5 class="m-0 fw-bold text-custom-primary" id="titulo-motoboy">Entregas do Motoboy</h5><small id="almoco-situacao" class="text-muted" role="status"></small></div>
-          <div class="d-flex align-items-center gap-2 flex-wrap">
-            <div class="input-group input-group-sm" style="width:auto">
-              <span class="input-group-text bg-white text-muted fw-bold">📅 Dia:</span>
-              <input type="date" id="filtro-data-motoboy" class="form-control form-control-sm"
-                onchange="renderizarListas()">
+        <div class="grs-motoboy-header">
+          <header class="grs-motoboy-top">
+            <div class="grs-motoboy-ident">
+              <span class="grs-motoboy-icon" aria-hidden="true"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="17" r="3.5"/><circle cx="18.5" cy="17" r="3.5"/><path d="M5.5 17l4-8h4l5 8M9.5 9l-1-2H6m7.5 2l2-5h3M5.5 17h13"/></svg></span>
+              <div><span class="grs-motoboy-eyebrow">Expedição · Entregador</span><h5 class="m-0 fw-bold text-custom-primary" id="titulo-motoboy">Entregas do Motoboy</h5><small id="almoco-situacao" class="text-muted" role="status"></small></div>
             </div>
-            <button type="button" class="btn btn-sm btn-outline-secondary" id="almoco-toggle" disabled>Iniciar almoço</button><button class="btn btn-sm btn-success" onclick="exportarXLSX()">📊 Exportar XLSX</button>
-          </div>
+            <div class="grs-motoboy-tools">
+              <div class="grs-motoboy-date"><label for="filtro-data-motoboy">Dia</label><input type="date" id="filtro-data-motoboy" class="form-control form-control-sm" onchange="renderizarListas()"></div>
+              <button type="button" class="btn btn-sm btn-outline-secondary" id="almoco-toggle" disabled>Iniciar almoço</button>
+              <button class="btn btn-sm btn-outline-secondary" onclick="exportarXLSX()"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-4-4 4 4 4-4M4 15v5h16v-5"/></svg> Exportar XLSX</button>
+            </div>
+          </header>
+          <section id="viagens-painel" class="card" aria-label="Saídas e retornos"></section>
         </div>
         <div id="lista-motoboy" class="vstack gap-2"></div>
       </div>
@@ -760,11 +816,12 @@
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="historico.js?v=4.1-edicao"></script>
-  <script src="almoco.js?v=1"></script>
-  <script src="sla.js?v=5.2-edicao"></script>
-  <script src="app.js?v=33-edicao"></script>
-  <script src="controle.js?v=5.3-espera-alerta"></script>
+  <script src="historico.js?v=4.2-viagens"></script>
+  <script src="almoco.js?v=2-rota"></script>
+  <script src="sla.js?v=5.3-viagens"></script>
+  <script src="app.js?v=36-almoco-rota"></script>
+  <script src="viagens.js?v=1"></script>
+  <script src="controle.js?v=5.4-dav-composta"></script>
 </body>
 
 </html>

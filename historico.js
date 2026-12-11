@@ -72,18 +72,18 @@
    const add=(tipo,extra={},t=n)=>l.push({tipo,tentativa:t,...extra});
    const nomes=opts.nomes||{};
    const motorista=id=>({motoboy:String(id||''),nome:String(nomes[String(id)]||'')});
-   const limparFim=()=>{d.hora_conclusao='';delete d.timestamp_conclusao;d.motivo_nao_entrega='';};
+   const limparFim=()=>{d.hora_conclusao='';delete d.timestamp_conclusao;delete d.confirmacao_no_retorno;d.motivo_nao_entrega='';};
    const limparRota=()=>{d.hora_na_rota='';delete d.timestamp_rota;};
    if(acao==='despacho'&&atual.status==='Pendente'){
-     d.status='Na Rota';d.hora_na_rota=hora(agora);d.timestamp_rota=stamp;add('despacho',motorista(d.motoboy));
+     d.status='Na Rota';d.hora_na_rota=hora(agora);d.timestamp_rota=stamp;add('despacho',{...motorista(d.motoboy),...(opts.viagem?{viagem_id:opts.viagem.id,numero_saida:opts.viagem.numero}: {})});
    }else if((acao==='entregue'||acao==='nao_entregue')&&atual.status==='Na Rota'){
      if(acao==='nao_entregue'&&!String(opts.motivo||'').trim())return;
-     d.status=acao==='entregue'?'Entregue':'Não Entregue';d.hora_conclusao=hora(agora);d.timestamp_conclusao=stamp;d.motivo_nao_entrega=acao==='nao_entregue'?String(opts.motivo).trim():'';add(acao,{...motorista(d.motoboy),...(d.motivo_nao_entrega?{motivo:d.motivo_nao_entrega}:{})});
+     d.status=acao==='entregue'?'Entregue':'Não Entregue';d.hora_conclusao=hora(agora);d.timestamp_conclusao=stamp;if(opts.retorno)d.confirmacao_no_retorno=true;else delete d.confirmacao_no_retorno;d.motivo_nao_entrega=acao==='nao_entregue'?String(opts.motivo).trim():'';add(acao,{...motorista(d.motoboy),...(d.motivo_nao_entrega?{motivo:d.motivo_nao_entrega}:{}),...(opts.retorno?{confirmacao_retorno:true,viagem_id:opts.retorno.id,numero_saida:opts.retorno.numero}: {})});
    }else if(acao==='voltar'&&atual.status!=='Pendente'){
-     d.status=terminal(atual)?'Na Rota':'Pendente';limparFim();if(d.status==='Pendente')limparRota();add('correcao',{anterior:atual.status,novo:d.status});
+     d.status=terminal(atual)?'Na Rota':'Pendente';limparFim();if(d.status==='Pendente'){limparRota();delete d.viagem_atual_id;}add('correcao',{anterior:atual.status,novo:d.status});
    }else if(acao==='troca'&&atual.status!=='Entregue'&&String(opts.motoboy)!==String(atual.motoboy)){
      if(!['1','2','3','4'].includes(String(opts.motoboy)))return;
-     d.motoboy=String(opts.motoboy);add('troca',{anterior:String(atual.motoboy),nome_anterior:String(nomes[String(atual.motoboy)]||''),...motorista(d.motoboy)});
+     d.motoboy=String(opts.motoboy);delete d.viagem_atual_id;add('troca',{anterior:String(atual.motoboy),nome_anterior:String(nomes[String(atual.motoboy)]||''),...motorista(d.motoboy)});
    }else if(acao==='conferencia'&&Boolean(atual.conferida)!==Boolean(opts.status)){
      d.conferida=Boolean(opts.status);d.status_conferencia=d.conferida?'Conferida':'Em Aberto';add(d.conferida?'conferencia':'estorno');
    }else if(acao==='edicao'){
@@ -96,7 +96,7 @@
      add('edicao',{alteracoes:cambios});
    }else if(acao==='reenvio'&&atual.status==='Não Entregue'){
      if(!['1','2','3','4'].includes(String(opts.motoboy)))return;
-     d.tentativa=n+1;d.timestamp_reenvio=stamp;d.hora_reenvio=hora(agora);d.status='Pendente';d.motoboy=String(opts.motoboy);limparRota();limparFim();
+     delete d.viagem_atual_id;d.tentativa=n+1;d.timestamp_reenvio=stamp;d.hora_reenvio=hora(agora);d.status='Pendente';d.motoboy=String(opts.motoboy);limparRota();limparFim();
      add('reenvio',motorista(d.motoboy),n+1);
      if(String(atual.motoboy)!==d.motoboy)add('troca',{anterior:String(atual.motoboy),nome_anterior:String(nomes[String(atual.motoboy)]||''),...motorista(d.motoboy)},n+1);
      if(atual.conferida||atual.status_conferencia==='Conferida'){d.conferida=false;d.status_conferencia='Em Aberto';add('estorno',{motivo:'Nova tentativa de entrega'},n+1);}
@@ -104,5 +104,6 @@
    if(!atual.historico||!Object.keys(atual.historico).length)d.historico_parcial=true;
    d.historico=registrar(atual,key,stamp,l);return d;
  }
- root.GRSHistorico={tentativa,ordenar,dataOperacao,hora,inicioOriginal,eventos,novo,mudar,prepararEdicao,camposEdicao,conferida};
+ function anotar(e,key,stamp,evento){return {...e,historico:registrar(e,key,stamp,[{...evento,tentativa:tentativa(e)}]),...(!e.historico||!Object.keys(e.historico).length?{historico_parcial:true}:{})};}
+ root.GRSHistorico={anotar,tentativa,ordenar,dataOperacao,hora,inicioOriginal,eventos,novo,mudar,prepararEdicao,camposEdicao,conferida};
 })(typeof window!=='undefined'?window:globalThis);

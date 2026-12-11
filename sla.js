@@ -75,9 +75,9 @@
   function htmlHistorico(e){
     const eventos=GRSHistorico.eventos(e),n=GRSHistorico.tentativa(e),s=calcular(e);
     const legacy=e.historico_parcial||!e.historico||eventos.some(v=>v.legado);
-    const labels={cadastro:['📦','Entrega cadastrada','neutral'],atribuicao:['🛵','Entregador atribuído','neutral'],troca:['↔','Entregador alterado','warn'],despacho:['🚚','Saiu para rota','route'],entregue:['✓','Entrega concluída','ok'],nao_entregue:['×','Entrega não realizada','late'],correcao:['↶','Status corrigido','warn'],conferencia:['✓','Nota conferida','ok'],estorno:['↶','Conferência reaberta','warn'],reenvio:['↻','Entrega reenviada','warn'],edicao:['✎','Dados da entrega editados','neutral']};
+    const labels={cadastro:['📦','Entrega cadastrada','neutral'],atribuicao:['🛵','Entregador atribuído','neutral'],troca:['↔','Entregador alterado','warn'],despacho:['🚚','Saiu para rota','route'],entregue:['✓','Entrega concluída','ok'],nao_entregue:['×','Entrega não realizada','late'],correcao:['↶','Status corrigido','warn'],conferencia:['✓','Nota conferida','ok'],estorno:['↶','Conferência reaberta','warn'],reenvio:['↻','Entrega reenviada','warn'],edicao:['✎','Dados da entrega editados','neutral'],retorno_viagem:['↩','Retorno à farmácia registrado','route']};
     const nome=(id,gravado)=>gravado||(id?opcoes.motoboy(id):'');
-    const descricao=v=>{switch(v.tipo){case 'cadastro':return v.vendedor?'Vendedor: '+v.vendedor:'';case 'atribuicao':case 'despacho':case 'entregue':return nome(v.motoboy,v.nome);case 'reenvio':return 'Novo prazo iniciado'+(v.motoboy?' · '+nome(v.motoboy,v.nome):'');case 'troca':return `${nome(v.anterior,v.nome_anterior)} → ${nome(v.motoboy,v.nome)}`;case 'nao_entregue':return v.motivo?'Motivo: '+v.motivo:'';case 'correcao':return `${v.anterior} → ${v.novo} · correção, sem nova tentativa`;case 'estorno':return v.motivo||'';default:return '';}};
+    const descricao=v=>{switch(v.tipo){case 'cadastro':return v.vendedor?'Vendedor: '+v.vendedor:'';case 'atribuicao':return nome(v.motoboy,v.nome);case 'despacho':case 'entregue':case 'retorno_viagem':return [v.motoboy?nome(v.motoboy,v.nome):'',v.numero_saida?'Saída nº '+v.numero_saida:'',v.confirmacao_retorno?'Confirmada no retorno; horário real da entrega não informado':''].filter(Boolean).join(' · ');case 'reenvio':return 'Novo prazo iniciado'+(v.motoboy?' · '+nome(v.motoboy,v.nome):'');case 'troca':return `${nome(v.anterior,v.nome_anterior)} → ${nome(v.motoboy,v.nome)}`;case 'nao_entregue':return [v.motivo?'Motivo: '+v.motivo:'',v.confirmacao_retorno?'Confirmação no retorno · Saída nº '+v.numero_saida:''].filter(Boolean).join(' · ');case 'correcao':return `${v.anterior} → ${v.novo} · correção, sem nova tentativa`;case 'estorno':return v.motivo||'';default:return '';}};
     const htmlAlteracoes=v=>v.tipo==='edicao'&&v.alteracoes?`<div class="small mt-1">${Object.entries(v.alteracoes).map(([k,a])=>`<div class="mb-1" style="overflow-wrap:anywhere"><strong>${escape(GRSHistorico.camposEdicao[k]||k)}:</strong> ${escape(texto(a.anterior))} → ${escape(texto(a.novo))}</div>`).join('')}</div>`:'';
     const inicio=GRSHistorico.inicioOriginal(e),fimHistorico=terminal(e)?ts(e.timestamp_conclusao):agora();
     const pausas=GRSAlmoco.pronto()&&inicio&&fimHistorico?GRSAlmoco.trechos(e,inicio,fimHistorico):[];
@@ -188,7 +188,7 @@
             <div class="grs-tempo-grid mt-2">
               <div class="grs-tempo-box"><span>${GRSHistorico.tentativa(e)>1?"Reenvio":"Entrada"}</span><strong>${escape(ts(e.timestamp_reenvio)?dataHora(e.timestamp_reenvio):ts(e.timestamp_entrada)?dataHora(e.timestamp_entrada):texto(e.hora_entrada))}</strong></div>
               <div class="grs-tempo-box"><span>Despacho</span><strong>${escape(ts(e.timestamp_rota)?dataHora(e.timestamp_rota):texto(e.hora_na_rota))}</strong></div>
-              <div class="grs-tempo-box"><span>Conclusão</span><strong>${escape(ts(e.timestamp_conclusao)?dataHora(e.timestamp_conclusao):texto(e.hora_conclusao))}</strong></div>
+              <div class="grs-tempo-box"><span>${e.confirmacao_no_retorno?"Confirmação no retorno":"Conclusão"}</span><strong>${escape(ts(e.timestamp_conclusao)?dataHora(e.timestamp_conclusao):texto(e.hora_conclusao))}</strong></div>
             </div>
             <div class="row g-3 mt-1">
               ${campo('Observações',e.observacoes||'Nenhuma','col-12')}
@@ -196,7 +196,7 @@
           </section>
         </div>
       </div>
-      ${pausada?`<div class="grs-almoco-nota mb-3">Entregador em almoço. Situação anterior: ${escape(e.status)}. A entrega pode já ter sido realizada; aguardando confirmação.</div>`:""}${htmlSLA(e)}${htmlOriginal(e)}`;
+      ${pausada?`<div class="grs-almoco-nota mb-3">Entregador em almoço. Situação anterior: ${escape(e.status)}. A entrega pode já ter sido realizada; aguardando confirmação.</div>`:""}${e.confirmacao_no_retorno?'<div class="grs-historico-nota mb-3">Horário de confirmação na farmácia. O horário exato da entrega ao cliente não foi informado.</div>':""}${htmlSLA(e)}${htmlOriginal(e)}`;
   }
   function abrir(e,lookup,opts) { if(!e)return;editOriginal=null;aba="info";focoAnterior=document.activeElement;selecionada=String(e.firebaseKey || e.id);buscar=lookup;opcoes=opts;criarModal();atualizarModal();bootstrap.Modal.getOrCreateInstance(modal).show(); }
   function tornarClicavel(el,fn) {
