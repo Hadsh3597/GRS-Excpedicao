@@ -549,39 +549,40 @@ function criarCardEntrega(entrega, permitirTroca, painelAdmin) {
   const voltar = entrega.status !== "Pendente" ? `<button onclick='voltarStatusEntrega(${idJS})' class="btn btn-sm btn-outline-warning">↩️ Voltar</button>` : "";
 
   if(painelAdmin) return GRSControle.criarCard(entrega,{idJS,motoboy,seletor,acao,voltar});
-  card.className = `card shadow-sm border-0 ${["Entregue","Não Entregue"].includes(entrega.status)?"opacity-75":""}`;
-  card.innerHTML = `
-    <div class="card-body py-2 px-3">
-      <div class="d-flex justify-content-between align-items-start gap-2 flex-wrap">
-        <div><strong>#${escaparHTML(textoSeguro(entrega.dav))}</strong> - ${escaparHTML(textoSeguro(entrega.cliente))}
-          <span class="badge ${GRSAlmoco.pausada(entrega)?"grs-badge-almoco":badges[entrega.status]||"bg-secondary"} ms-2" title="${GRSAlmoco.pausada(entrega)?"A entrega pode já ter sido realizada. Aguardando confirmação do entregador.":""}">${GRSAlmoco.pausada(entrega)?"Entregador em almoço":escaparHTML(textoSeguro(entrega.status))}</span>${GRSHistorico.tentativa(entrega)>1?` <span class="badge bg-info text-dark">${GRSHistorico.tentativa(entrega)}ª tentativa</span>`:""}
-        </div>
-        <div class="text-end">${seletor}<small class="d-block text-muted">${formatarMoeda(entrega.valor)} (${escaparHTML(textoSeguro(entrega.pagamento))})</small></div>
-      </div>
-      <small class="text-muted d-block"><strong>Vend:</strong> ${escaparHTML(textoSeguro(entrega.vendedor))} | <strong>End:</strong> ${escaparHTML(textoSeguro(entrega.endereco))}<button type="button" class="btn-copiar-entrega" onclick='copiarDadosEntrega(${idJS},this)' title="Copiar cliente, endereço e vendedor" aria-label="Copiar cliente, endereço e vendedor">${ICONE_COPIAR}</button></small>
-      ${entrega.observacoes?`<small class="text-danger d-block"><strong>Obs:</strong> ${escaparHTML(entrega.observacoes)}</small>`:""}
-      <div class="d-flex justify-content-between align-items-center mt-2 pt-2 border-top gap-2 flex-wrap">
-        <div class="time-tracker">📥 ${escaparHTML(textoSeguro(entrega.hora_reenvio || entrega.hora_entrada))} | 🛵 ${escaparHTML(textoSeguro(entrega.hora_na_rota))} | 🏁 ${escaparHTML(textoSeguro(entrega.hora_conclusao))}</div>
-        <div class="d-flex gap-1 flex-wrap">${acao}${voltar}<button onclick='removerEntrega(${idJS})' class="btn btn-sm btn-outline-danger">🗑️</button></div>
-      </div>
-      ${entrega.status==="Não Entregue"?`<small class="text-danger fw-bold">Motivo: ${escaparHTML(textoSeguro(entrega.motivo_nao_entrega))}</small>`:""}
-    </div>`;
+  const pausa=GRSAlmoco.pausada(entrega),classes={"Pendente":"pendente","Na Rota":"rota","Entregue":"entregue","Não Entregue":"falha"};
+  card.className='card controle-entrega grs-motoboy-card';
+  card.style.setProperty('--driver-color',motoboy.cor);
+  const t=v=>escaparHTML(textoSeguro(v,'—'));
+  card.innerHTML=`<div class="controle-card-body">
+    <div class="controle-card-top"><div class="controle-card-ident"><span class="controle-dav">#${t(entrega.dav)} · ${t(entrega.hora_reenvio||entrega.hora_entrada)}</span>${GRSHistorico.tentativa(entrega)>1?`<span class="controle-tentativa">${GRSHistorico.tentativa(entrega)}ª tentativa</span>`:''}</div><span class="controle-status status-${pausa?'almoco':classes[entrega.status]||'outro'}">${pausa?'Entregador em almoço':t(entrega.status)}</span></div>
+    <div class="controle-card-main"><div class="controle-cliente"><strong>${t(entrega.cliente)}</strong><div class="controle-endereco">${t(entrega.endereco)}<button type="button" class="btn-copiar-entrega" onclick='copiarDadosEntrega(${idJS},this)' title="Copiar cliente, endereço e vendedor" aria-label="Copiar dados">${ICONE_COPIAR}</button></div><small class="grs-motoboy-vendedor">Vendedor: ${t(entrega.vendedor)}</small></div><div class="controle-card-preco"><strong class="controle-card-money">${formatarMoeda(entrega.valor)}</strong><div class="controle-card-pay">${t(entrega.pagamento)}</div></div></div>
+    ${entrega.observacoes?`<div class="controle-card-obs"><b>Obs.</b> ${t(entrega.observacoes)}</div>`:''}${entrega.status==='Não Entregue'?`<div class="controle-card-obs falha"><b>Motivo:</b> ${t(entrega.motivo_nao_entrega)}</div>`:''}
+    <div class="controle-card-footer"><div class="controle-horas grs-motoboy-horas"><span>Cadastro ${t(entrega.hora_reenvio||entrega.hora_entrada)}</span><span>Saída ${t(entrega.hora_na_rota)}</span><span>Conclusão ${t(entrega.hora_conclusao)}</span></div><div class="controle-card-actions">${acao}<button type="button" class="btn btn-sm btn-outline-secondary controle-detalhes">Detalhes</button><div class="dropdown"><button type="button" class="btn btn-sm btn-outline-secondary controle-mais" data-bs-toggle="dropdown" aria-label="Mais ações">⋯</button><div class="dropdown-menu dropdown-menu-end controle-card-menu">${voltar?`<div>${voltar}</div>`:''}<div><button type="button" onclick='removerEntrega(${idJS})' class="btn btn-sm btn-outline-danger">Excluir entrega</button></div></div></div></div></div>
+  </div>`;
+  card.querySelector('.controle-detalhes').onclick=()=>abrirDetalhesEntrega(entrega);
   GRSSLA.tornarClicavel(card,()=>abrirDetalhesEntrega(entrega));
   return card;
 }
 
 function renderizarListaAdmin() { GRSControle.renderizar(); }
 
+let motoboyFiltroAtual=null;
+function filtrarEntregasMotoboy(id){
+  const data=valorElemento('filtro-data-motoboy'),status=valorElemento('motoboy-filtro-status'),q=normalizarTexto(valorElemento('motoboy-busca')).replace(/^#/,'');
+  return window.entregasGlobais.filter(e=>String(e.motoboy)===String(id)&&(!data||dataOperacaoEntrega(e)===data)&&(!status||e.status===status)&&(!q||[e.dav,e.cliente,e.endereco,e.vendedor].some(v=>normalizarTexto(v).includes(q))));
+}
 function renderizarListaMotoboy(id) {
-  const c = elemento("lista-motoboy");
-  const filtro = valorElemento("filtro-data-motoboy");
-  elemento("titulo-motoboy").textContent = `Entregas do Motoboy - ${nomeMotoboy(id)}`;
+  const c=elemento('lista-motoboy'),busca=elemento('motoboy-busca'),status=elemento('motoboy-filtro-status');
+  if(motoboyFiltroAtual!==String(id)){motoboyFiltroAtual=String(id);busca.value='';status.value='';}
+  elemento('titulo-motoboy').textContent=nomeMotoboy(id);
   atualizarAlmocoUI();
   GRSViagens.renderizar();
-  const lista = window.entregasGlobais.filter(e => String(e.motoboy)===String(id) && (!filtro || dataOperacaoEntrega(e)===filtro));
-  c.innerHTML = "";
-  if (!lista.length) return c.innerHTML = `<div class="text-center text-muted py-5">Nenhuma entrega encontrada.</div>`;
-  lista.forEach(e => c.appendChild(criarCardEntrega(e,false,false)));
+  const lista=filtrarEntregasMotoboy(id);
+  const total=window.entregasGlobais.filter(e=>String(e.motoboy)===String(id)&&(!valorElemento('filtro-data-motoboy')||dataOperacaoEntrega(e)===valorElemento('filtro-data-motoboy'))).length;
+  elemento('motoboy-resultados').textContent=carregouEntregas?`${lista.length} de ${total} entrega(s)`:'Carregando entregas…';
+  c.replaceChildren();
+  if(!lista.length){c.innerHTML='<div class="grs-motoboy-vazio text-center text-muted py-5">Nenhuma entrega encontrada.</div>';return;}
+  const frag=document.createDocumentFragment();lista.forEach(e=>frag.appendChild(criarCardEntrega(e,false,false)));c.appendChild(frag);
 }
 
 /* ALMOÇO - controle exclusivo das abas administrativas dos entregadores. */
@@ -1917,7 +1918,7 @@ function exportarXLSX() {
   if(!window.XLSX)return GRSControle.aviso("Exportação indisponível","Biblioteca XLSX não carregada.");
   const p=new URLSearchParams(location.search),motoboy=p.get("m");
   const filtro=motoboy?valorElemento("filtro-data-motoboy"):valorElemento("filtro-data-admin");
-  const lista=motoboy?window.entregasGlobais.filter(e=>(!filtro||dataOperacaoEntrega(e)===filtro)&&String(e.motoboy)===motoboy):GRSControle.filtradas();
+  const lista=motoboy?filtrarEntregasMotoboy(motoboy):GRSControle.filtradas();
   if(!lista.length)return GRSControle.aviso("Nenhuma entrega","Não há entregas para exportar com os filtros atuais.");
   const dados=lista.map(e=>({"Data":obterDataEntregaISO(e),"Data da operação":dataOperacaoEntrega(e),"Tentativas":GRSHistorico.tentativa(e),"DAV":e.dav,"Vendedor":e.vendedor,"Cliente":e.cliente,
     "Endereço":e.endereco,"Valor":numeroSeguro(e.valor),"Pagamento":e.pagamento,

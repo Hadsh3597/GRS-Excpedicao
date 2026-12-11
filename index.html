@@ -83,6 +83,27 @@
       #view-motoboy .grs-viagens-acoes .btn { flex:1 1 auto; }
       #view-motoboy #titulo-motoboy { font-size:1rem; }
     }
+
+    /* Abas administrativas: mesma linguagem visual dos cards do controle. */
+    #view-motoboy .grs-motoboy-header{border-radius:14px;margin-bottom:18px;box-shadow:none;flex:0 0 auto;min-height:max-content;height:auto}
+    #view-motoboy .grs-motoboy-top{padding:17px 19px;background:var(--surface);gap:12px}
+    #view-motoboy .grs-motoboy-icon{background:var(--primary-light);color:var(--grs-header-accent);border:1px solid var(--border-color);width:48px;height:48px;flex-basis:48px}
+    #view-motoboy #titulo-motoboy{font-size:1.45rem;letter-spacing:-.035em;font-weight:750}
+    #view-motoboy .grs-motoboy-eyebrow{color:var(--muted-color);letter-spacing:.09em}
+    #view-motoboy #viagens-painel{background:var(--surface-2)}
+    #view-motoboy .grs-viagens-bar{padding:14px 19px}
+    #view-motoboy .grs-viagens-situacao strong{font-size:.9rem}
+    #view-motoboy .grs-adicionar-saida{color:var(--grs-header-accent);border-color:var(--grs-header-accent);background:var(--primary-light)}
+    #view-motoboy .grs-adicionar-saida:hover:not(:disabled){background:var(--primary-color);color:white}
+    #view-motoboy .grs-motoboy-listagem{margin:0 0 10px;flex:0 0 auto}
+    #view-motoboy .grs-motoboy-search{margin-bottom:0}
+    #view-motoboy #motoboy-filtro-status{width:auto;min-width:165px;max-width:48%;border-radius:8px;background-color:var(--surface);color:var(--text-color);border-color:var(--border-color)}
+    #view-motoboy .grs-motoboy-card .controle-card-footer{border-top:1px solid var(--border-color);padding-top:8px;margin-top:9px}
+    #view-motoboy .grs-motoboy-vendedor{display:block;color:var(--muted-color);font-size:.72rem;margin-top:3px}
+    #view-motoboy .grs-motoboy-horas span{padding:3px 6px;border-radius:5px;background:var(--surface-2)}
+    #view-motoboy .grs-motoboy-vazio{border:1px dashed var(--border-color);border-radius:11px}
+    .grs-inclusao-aviso{background:var(--surface-2);border:1px solid var(--border-color);border-radius:9px;padding:12px}
+    @media(max-width:700px){#view-motoboy .grs-motoboy-top,#view-motoboy .grs-viagens-bar{padding:13px}#view-motoboy #titulo-motoboy{font-size:1.25rem}#view-motoboy .grs-motoboy-search{flex-wrap:wrap}#view-motoboy #motoboy-filtro-status{max-width:none;flex:1 1 100%}#view-motoboy .grs-motoboy-search .controle-busca{flex:1 1 100%}}
   </style>
 </head>
 
@@ -240,12 +261,12 @@
       </div>
 
       <dialog id="controle-distribuicao-modal" class="controle-dialog controle-distribuicao-dialog"><header><h5>Distribuição dos entregadores</h5><form method="dialog"><button class="btn-close" aria-label="Fechar"></button></form></header><div class="controle-dialog-body"><p class="text-muted small mb-2">Pedidos em aberto conforme os filtros.</p><div id="controle-distribuicao" class="controle-distribuicao-body"></div></div><footer><form method="dialog"><button class="btn btn-outline-secondary btn-sm">Fechar</button></form></footer></dialog>
-      <div id="view-motoboy" class="d-none">
+      <div id="view-motoboy" class="d-none grs-controle">
         <div class="grs-motoboy-header">
           <header class="grs-motoboy-top">
             <div class="grs-motoboy-ident">
               <span class="grs-motoboy-icon" aria-hidden="true"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="17" r="3.5"/><circle cx="18.5" cy="17" r="3.5"/><path d="M5.5 17l4-8h4l5 8M9.5 9l-1-2H6m7.5 2l2-5h3M5.5 17h13"/></svg></span>
-              <div><span class="grs-motoboy-eyebrow">Expedição · Entregador</span><h5 class="m-0 fw-bold text-custom-primary" id="titulo-motoboy">Entregas do Motoboy</h5><small id="almoco-situacao" class="text-muted" role="status"></small></div>
+              <div><span class="grs-motoboy-eyebrow">Expedição / Entregador</span><h5 class="m-0 fw-bold text-custom-primary" id="titulo-motoboy">Entregas do Motoboy</h5><small id="almoco-situacao" class="text-muted" role="status"></small></div>
             </div>
             <div class="grs-motoboy-tools">
               <div class="grs-motoboy-date"><label for="filtro-data-motoboy">Dia</label><input type="date" id="filtro-data-motoboy" class="form-control form-control-sm" onchange="renderizarListas()"></div>
@@ -255,6 +276,10 @@
           </header>
           <section id="viagens-painel" class="card" aria-label="Saídas e retornos"></section>
         </div>
+        <section class="grs-motoboy-listagem" aria-label="Filtrar entregas do motoboy">
+          <div class="controle-list-title"><div><h5>Entregas</h5><small id="motoboy-resultados" role="status">Carregando…</small></div></div>
+          <div class="controle-search-row grs-motoboy-search"><div class="controle-busca"><span aria-hidden="true">⌕</span><input id="motoboy-busca" type="search" class="form-control" placeholder="Buscar DAV, cliente, endereço ou vendedor…" aria-label="Buscar entregas do motoboy" oninput="renderizarListaMotoboy(new URLSearchParams(location.search).get('m'))"></div><select id="motoboy-filtro-status" class="form-select form-select-sm" aria-label="Filtrar por situação" onchange="renderizarListaMotoboy(new URLSearchParams(location.search).get('m'))"><option value="">Todas as situações</option><option>Pendente</option><option value="Na Rota">Na rota</option><option>Entregue</option><option value="Não Entregue">Não entregue</option></select></div>
+        </section>
         <div id="lista-motoboy" class="vstack gap-2"></div>
       </div>
 
@@ -817,10 +842,10 @@
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="historico.js?v=4.3-encerramento"></script>
-  <script src="almoco.js?v=2-rota"></script>
-  <script src="sla.js?v=5.5-cancelamento"></script>
-  <script src="app.js?v=37-cadastro-rapido"></script>
-  <script src="viagens.js?v=1.2-cancelamento"></script>
+  <script src="almoco.js?v=2.1-saida-corrigida"></script>
+  <script src="sla.js?v=5.6-inclusao"></script>
+  <script src="app.js?v=38-abas-motoboys"></script>
+  <script src="viagens.js?v=1.3-inclusao"></script>
   <script src="controle.js?v=5.5-sem-duplicidade"></script>
 </body>
 
