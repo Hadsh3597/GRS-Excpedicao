@@ -9,6 +9,30 @@
  const dataISO=n=>ts(n)?new Date(n-10800000).toISOString().slice(0,10):'';
  const hora=n=>ts(n)?new Date(n).toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit'}):'';
  const dataOperacao=(e,fallback='')=>dataISO(e.timestamp_reenvio)||fallback||e.data_lancamento||'';
+ // A data da tentativa atual é determinante; dados ausentes ou inválidos não
+ // são encerrados. Uma correção manual posterior é respeitada nesta tentativa.
+ function dataTentativaEncerramento(e){
+   if(!e)return '';
+   if(ts(e.timestamp_reenvio))return dataISO(e.timestamp_reenvio);
+   if(tentativa(e)>1||e.timestamp_reenvio)return '';
+   let d=String(e.data_lancamento||e.dataLancamento||e.data||'').trim();
+   if(/^\d{2}\/\d{2}\/\d{4}$/.test(d))d=d.split('/').reverse().join('-');
+   else if(/^\d{4}-\d{2}-\d{2}T/.test(d))d=d.slice(0,10);
+   if(!d)d=dataISO(ts(e.timestamp_entrada)||(Number(e.id)>100000000000&&Number(e.id)<8640000000000000?Number(e.id):null));
+   if(!/^\d{4}-\d{2}-\d{2}$/.test(d))return '';
+   const n=Date.parse(d+'T00:00:00-03:00');
+   return Number.isFinite(n)&&dataISO(n)===d?d:'';
+ }
+ function podeEncerrarAutomaticamente(e,agora){
+   if(!e||!['Pendente','Na Rota'].includes(e.status)||!ts(agora))return false;
+   if(Number(e.encerramento_automatico?.tentativa)===tentativa(e))return false;
+   const inicio=ts(e.timestamp_reenvio)||ts(e.timestamp_entrada);
+   if(inicio&&inicio>agora)return false;
+   // Se o cadastro tem um timestamp de hoje, não confiar numa data divergente antiga.
+   if(!ts(e.timestamp_reenvio)&&inicio&&dataISO(inicio)>=dataISO(agora))return false;
+   const d=dataTentativaEncerramento(e);
+   return Boolean(d&&d<dataISO(agora));
+ }
  const importada=e=>e.importada_excel===true||/^importado de excel$/i.test(String(e.observacoes||'').trim());
  function legado(e,campo){
    if(importada(e))return null;
@@ -79,6 +103,14 @@
    }else if((acao==='entregue'||acao==='nao_entregue')&&atual.status==='Na Rota'){
      if(acao==='nao_entregue'&&!String(opts.motivo||'').trim())return;
      d.status=acao==='entregue'?'Entregue':'Não Entregue';d.hora_conclusao=hora(agora);d.timestamp_conclusao=stamp;if(opts.retorno)d.confirmacao_no_retorno=true;else delete d.confirmacao_no_retorno;d.motivo_nao_entrega=acao==='nao_entregue'?String(opts.motivo).trim():'';add(acao,{...motorista(d.motoboy),...(d.motivo_nao_entrega?{motivo:d.motivo_nao_entrega}:{}),...(opts.retorno?{confirmacao_retorno:true,viagem_id:opts.retorno.id,numero_saida:opts.retorno.numero}: {})});
+   }else if(acao==='encerramento_automatico'&&podeEncerrarAutomaticamente(atual,agora)){
+     const observacao='Marcada como entregue automaticamente por ser de um dia anterior. Entrega não confirmada.';
+     d.status='Entregue';limparFim();
+     d.encerramento_automatico={tentativa:n,timestamp:stamp,data_operacao:dataTentativaEncerramento(atual)};
+     if(importada(atual))d.importada_excel=true;
+     const obs=String(atual.observacoes||'');
+     d.observacoes=obs.includes(observacao)?obs:[obs,observacao].filter(Boolean).join('\n');
+     add('entregue',{...motorista(d.motoboy),automatico:true,observacao,anterior:atual.status});
    }else if(acao==='voltar'&&atual.status!=='Pendente'){
      d.status=terminal(atual)?'Na Rota':'Pendente';limparFim();if(d.status==='Pendente'){limparRota();delete d.viagem_atual_id;}add('correcao',{anterior:atual.status,novo:d.status});
    }else if(acao==='troca'&&atual.status!=='Entregue'&&String(opts.motoboy)!==String(atual.motoboy)){
@@ -105,5 +137,5 @@
    d.historico=registrar(atual,key,stamp,l);return d;
  }
  function anotar(e,key,stamp,evento){return {...e,historico:registrar(e,key,stamp,[{...evento,tentativa:tentativa(e)}]),...(!e.historico||!Object.keys(e.historico).length?{historico_parcial:true}:{})};}
- root.GRSHistorico={anotar,tentativa,ordenar,dataOperacao,hora,inicioOriginal,eventos,novo,mudar,prepararEdicao,camposEdicao,conferida};
+ root.GRSHistorico={podeEncerrarAutomaticamente,anotar,tentativa,ordenar,dataOperacao,hora,inicioOriginal,eventos,novo,mudar,prepararEdicao,camposEdicao,conferida};
 })(typeof window!=='undefined'?window:globalThis);

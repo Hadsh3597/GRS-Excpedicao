@@ -41,26 +41,9 @@
     return filtradas.sort((a,b)=>ordem==='antigas'?-GRSHistorico.ordenar(a,b):ordem==='situacao'?((prioridade[a.status]??9)-(prioridade[b.status]??9)||GRSHistorico.ordenar(a,b)):GRSHistorico.ordenar(a,b));
   }
   function filtradas(){if(erro)return [];return filtrar(baseDia(),{busca:$('controle-busca').value,motoboy:$('controle-filtro-motoboy').value,status:$('controle-filtro-status').value,ordem:$('controle-ordem').value});}
-  const normalizarDAV=dav=>normalizarTexto(dav).replace(/^#/,'').trim();
-  // Identidade comercial: DAV, valor em centavos, vendedor e cliente.
-  const normalizarNome=v=>normalizarTexto(v).replace(/\s+/g,' ');
-  function identidadeCadastro(e){
-    const raw=String(e?.valor??'').trim().replace(',','.');
-    const valor=raw===''?NaN:Number(raw);
-    const dav=normalizarDAV(e?.dav),vendedor=normalizarNome(e?.vendedor),cliente=normalizarNome(e?.cliente);
-    if(!dav||!vendedor||!cliente||!Number.isFinite(valor)||valor<0)return null;
-    return JSON.stringify([dav,Math.round(valor*100),vendedor,cliente]);
-  }
-  function duplicada(lista,entrega,dias,ignorarKey=null){
-    const identidade=identidadeCadastro(entrega),datas=new Set((Array.isArray(dias)?dias:[dias]).filter(Boolean));
-    return identidade!==null&&lista.some(e=>(ignorarKey===null||String(e.firebaseKey)!==String(ignorarKey))&&identidadeCadastro(e)===identidade&&(datas.has(obterDataEntregaISO(e))||datas.has(dataOperacaoEntrega(e))));
-  }
-  function dadosCadastro(){return Object.fromEntries(['dav','valor','vendedor','cliente'].map(k=>[k,$(k).value.trim()]));}
-  const avisoDuplicada='Entrega duplicada: DAV, valor, vendedor e cliente iguais nesta data.';
-  function conferirDuplicadaCadastro(){if(!salvando)mensagemCadastro(duplicada(window.entregasGlobais,dadosCadastro(),hojeISO())?avisoDuplicada:'',true);}
   function mensagemCadastro(msg='',falha=false){const el=$('controle-cadastro-status');el.textContent=msg;el.className='controle-form-msg '+(msg?(falha?'is-error':'is-success'):'');}
   function atualizarBotao(){const b=$('controle-cadastrar');if(!b)return;b.disabled=salvando||!online||!recebeu||!!erro||geoPendente;b.textContent=salvando?'Salvando entrega…':geoPendente?'Identificando endereço…':'Cadastrar entrega';}
-  function podeCadastrar(){if(salvando)return false;if(!online||!recebeu||erro){mensagemCadastro('Aguarde a conexão e a sincronização antes de cadastrar.',true);return false;}if(geoPendente){mensagemCadastro('Aguarde a identificação do endereço ou selecione o entregador manualmente.',true);return false;}if(duplicada(window.entregasGlobais,dadosCadastro(),hojeISO())){mensagemCadastro(avisoDuplicada,true);return false;}return true;}
+  function podeCadastrar(){if(salvando)return false;if(!online||!recebeu||erro){mensagemCadastro('Aguarde a conexão e a sincronização antes de cadastrar.',true);return false;}if(geoPendente){mensagemCadastro('Aguarde a identificação do endereço ou selecione o entregador manualmente.',true);return false;}return true;}
   function ocuparCadastro(v){salvando=v;if(v){mensagemCadastro();camposBloqueados=[...$('form-entrega').querySelectorAll('input, select, textarea, button')].filter(el=>!el.disabled&&el.id!=='controle-cadastrar');camposBloqueados.forEach(el=>el.disabled=true);}else{camposBloqueados.forEach(el=>el.disabled=false);camposBloqueados=[];}atualizarBotao();}
   function cancelarGeo(){geo++;geoPendente=false;atualizarBotao();}
   function inicioGeocode(){geoPendente=true;atualizarBotao();return ++geo;}
@@ -161,7 +144,6 @@
     $('controle-selecao').onclick=()=>{if(lote)return;selecionando=!selecionando;selecionadas.clear();renderizar();};
     $('controle-todos').onchange=ev=>{selecionadas.clear();if(ev.target.checked)filtradas().filter(e=>e.status==='Pendente').forEach(e=>selecionadas.add(key(e)));renderizar();};
     $('controle-despachar-lote').onclick=()=>executarLote(filtradas().filter(e=>e.status==='Pendente'&&selecionadas.has(key(e))),'despacho');
-    ['dav','valor','vendedor','cliente'].forEach(id=>{ $(id).addEventListener('input',conferirDuplicadaCadastro); $(id).addEventListener('change',conferirDuplicadaCadastro); });
     $('endereco').addEventListener('input',()=>{cancelarGeo();$('status-geocoding').textContent='';});
     $('motoboy').addEventListener('change',()=>{if(geoPendente){cancelarGeo();$('status-geocoding').textContent='Entregador selecionado manualmente.';}});
     document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'&&!e.repeat&&!$('view-admin').classList.contains('d-none')&&!document.querySelector('dialog[open],.modal.show')){e.preventDefault();if(!$('controle-cadastrar').disabled)$('form-entrega').requestSubmit();}});
@@ -169,5 +151,5 @@
     conexaoUI();
   }
   root.marcarTodasNaRotaComoEntregues=()=>{const lista=filtradas().filter(e=>e.status==='Na Rota');return lista.length?executarLote(lista,'entregue'):aviso('Nenhuma entrega em rota','Não há entregas em rota com os filtros atuais.');};
-  root.GRSControle={iniciar,renderizar,filtrar,filtradas,duplicada,identidadeCadastro,criarCard,conectado,leituraOK,erroLeitura,mensagemCadastro,podeCadastrar,ocuparCadastro,inicioGeocode,geocodeValido,fimGeocode,perguntar,aviso};
+  root.GRSControle={iniciar,renderizar,filtrar,filtradas,criarCard,conectado,leituraOK,erroLeitura,mensagemCadastro,podeCadastrar,ocuparCadastro,inicioGeocode,geocodeValido,fimGeocode,perguntar,aviso};
 })(window);
