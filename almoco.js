@@ -1,0 +1,53 @@
+/* Pausas de almoço compartilhadas. O status original da entrega nunca é sobrescrito. */
+(function(root){
+ 'use strict';
+ let dados={},pronto=false,erro=false;
+ const ts=v=>typeof v==='number'&&Number.isFinite(v)&&v>0?v:null;
+ const terminal=e=>['Entregue','Não Entregue'].includes(e.status);
+ const ativa=id=>{if(!pronto)return false;const d=dados[String(id)];return !!(d?.ativa&&ts(d.intervalos?.[d.ativa]?.inicio)&&!ts(d.intervalos[d.ativa].fim));};
+ const inicioAtivo=id=>ativa(id)?dados[String(id)].intervalos[dados[String(id)].ativa].inicio:null;
+ const pausada=e=>!terminal(e)&&ativa(e.motoboy);
+ function carregar(v){dados=v&&typeof v==='object'?v:{};pronto=true;erro=false;}
+ function falhou(){pronto=false;erro=true;}
+ // Transação no nó do entregador, com pré-condição para cliques concorrentes.
+ function mudar(atual,esperada,chave,stamp){
+   const d=atual||{},ativaAgora=d.ativa||null;
+   if(ativaAgora!==(esperada||null))return;
+   const intervalos={...(d.intervalos||{})};
+   if(ativaAgora){if(!intervalos[ativaAgora]||intervalos[ativaAgora].fim)return;intervalos[ativaAgora]={...intervalos[ativaAgora],fim:stamp};return {intervalos};}
+   if(!chave||intervalos[chave])return;
+   intervalos[chave]={inicio:stamp};return {ativa:chave,intervalos};
+ }
+ const chaveAtiva=id=>dados[String(id)]?.ativa||null;
+ // Janela de atribuição/abertura reconstruída pelo histórico já existente.
+ // Entregas encerradas não descontam almoço até serem reabertas/reenviadas.
+ function janelas(e,fim){
+   const eventos=root.GRSHistorico.eventos(e).filter(v=>ts(v.timestamp)).sort((a,b)=>a.timestamp-b.timestamp||String(a.chave||'').localeCompare(String(b.chave||'')));
+   const inicio=root.GRSHistorico.inicioOriginal(e);if(!inicio||fim<=inicio)return [];
+   const atrib=eventos.find(v=>v.tipo==='atribuicao'&&v.motoboy),troca=eventos.find(v=>v.tipo==='troca'&&v.anterior);
+   let id=String(atrib?.motoboy||troca?.anterior||e.motoboy),aberta=true,desde=inicio,tentativa=1;
+   const out=[];function fechar(t){if(aberta&&t>desde)out.push({id,inicio:desde,fim:t,tentativa});desde=t;}
+   for(const v of eventos){const t=v.timestamp;if(t<inicio||t>fim)continue;
+     if(v.tipo==='reenvio'){fechar(t);aberta=true;id=String(v.motoboy||id);tentativa=root.GRSHistorico.tentativa(v);}
+     else if(['atribuicao','troca','despacho'].includes(v.tipo)&&v.motoboy&&String(v.motoboy)!==id){fechar(t);id=String(v.motoboy);}
+     else if(['entregue','nao_entregue'].includes(v.tipo)){fechar(t);aberta=false;}
+     else if(v.tipo==='correcao'&&!aberta&&['Na Rota','Pendente'].includes(v.novo)){desde=t;aberta=true;}
+   }
+   fechar(fim);return out;
+ }
+ function trechos(e,inicio,fim){
+   if(!pronto)return [];
+   if(!Number.isFinite(inicio)||!Number.isFinite(fim)||fim<=inicio)return [];
+   const out=[];
+   for(const j of janelas(e,fim)){
+     const d=dados[j.id];for(const [key,v] of Object.entries(d?.intervalos||{})){
+       const a=ts(v?.inicio),b=ts(v?.fim)||(d.ativa===key?fim:null);if(!a||!b||b<a)continue;
+       const x=Math.max(inicio,j.inicio,a),y=Math.min(fim,j.fim,b);
+       if(y>x)out.push({inicio:x,fim:y,id:j.id,tentativa:j.tentativa,aberto:!ts(v.fim)&&y===fim&&pausada(e)});
+     }
+   }
+   return out.sort((a,b)=>a.inicio-b.inicio);
+ }
+ function descontar(e,inicio,fim){let total=0,ultimo=inicio;for(const v of trechos(e,inicio,fim)){total+=Math.max(0,v.fim-Math.max(v.inicio,ultimo));ultimo=Math.max(ultimo,v.fim);}return total;}
+ root.GRSAlmoco={carregar,falhou,pronto:()=>pronto,erro:()=>erro,ativa,inicioAtivo,pausada,chaveAtiva,mudar,trechos,descontar};
+})(typeof window!=='undefined'?window:globalThis);

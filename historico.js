@@ -1,0 +1,77 @@
+/* GRS - histórico e transições de entregas. Compartilhado entre expedição e painéis externos. */
+(function(root){
+ 'use strict';
+ const ts=v=>typeof v==='number'&&Number.isFinite(v)&&v>0?v:null;
+ const terminal=e=>['Entregue','Não Entregue'].includes(e.status);
+ const tentativa=e=>Math.max(1,Math.floor(Number(e?.tentativa)||1));
+ const ordem=e=>ts(e.timestamp_reenvio)||ts(e.timestamp_entrada)||Number(e.id)||0;
+ const ordenar=(a,b)=>ordem(b)-ordem(a);
+ const dataISO=n=>ts(n)?new Date(n-10800000).toISOString().slice(0,10):'';
+ const hora=n=>ts(n)?new Date(n).toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit'}):'';
+ const dataOperacao=(e,fallback='')=>dataISO(e.timestamp_reenvio)||fallback||e.data_lancamento||'';
+ const importada=e=>/^importado de excel$/i.test(String(e.observacoes||'').trim());
+ function legado(e,campo){
+   if(importada(e))return null;
+   const d=String(e.data_lancamento||''),h=String(e[campo]||'');
+   if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(h))return null;
+   const n=Date.parse(`${d}T${h}:00-03:00`);return Number.isFinite(n)&&dataISO(n)===d?n:null;
+ }
+ const inicioOriginal=e=>ts(e.timestamp_entrada)||legado(e,'hora_entrada');
+ function eventosLegados(e){
+   if(importada(e))return [];
+   const out=[],inicio=inicioOriginal(e),rota=ts(e.timestamp_rota)||legado(e,'hora_na_rota'),fim=ts(e.timestamp_conclusao)||legado(e,'hora_conclusao');
+   const add=(tipo,n,real,extra={})=>out.push({tipo,tentativa:tentativa(e),...extra,...(n?{timestamp:n}:{}),legado:true,estimado:!real});
+   if(inicio)add('cadastro',inicio,ts(e.timestamp_entrada));
+   if(rota&&(!inicio||rota>=inicio))add('despacho',rota,ts(e.timestamp_rota));
+   if(terminal(e))add(e.status==='Entregue'?'entregue':'nao_entregue',fim&&(!rota||fim>=rota)&&(!inicio||fim>=inicio)?fim:null,ts(e.timestamp_conclusao),{...(e.motivo_nao_entrega?{motivo:String(e.motivo_nao_entrega)}:{})});
+   // Não deduzir o entregador inicial nem horários de conferência que não foram registrados.
+   return out;
+ }
+ function eventos(e){
+   const h=e.historico;
+   if(h&&typeof h==='object'&&Object.keys(h).length)return Object.entries(h).filter(([,v])=>v&&typeof v==='object').map(([chave,v])=>({...v,chave})).sort((a,b)=>tentativa(a)-tentativa(b)||(a.legado&&b.legado?a.chave.localeCompare(b.chave):a.legado!==b.legado?(a.legado?-1:1):(ts(a.timestamp)??-1)-(ts(b.timestamp)??-1))||a.chave.localeCompare(b.chave));
+   return eventosLegados(e);
+ }
+ function registrar(e,key,stamp,lista){
+   const h={...(e.historico||{})};
+   if(!Object.keys(h).length)eventosLegados(e).forEach((v,i)=>{h[`legado_${String(i).padStart(3,'0')}`]=v;});
+   lista.forEach((v,i)=>{h[`${key}_${String(i).padStart(3,'0')}`]={...v,timestamp:stamp};});
+   return h;
+ }
+ function novo(e,key,stamp,nome){
+   return {...e,tentativa:1,historico:{[`${key}_000`]:{tipo:'cadastro',timestamp:stamp,tentativa:1,vendedor:String(e.vendedor||'')},[`${key}_001`]:{tipo:'atribuicao',timestamp:stamp,tentativa:1,motoboy:String(e.motoboy||''),nome:String(nome||'')}}};
+ }
+ // Uma transação no nó da entrega conserva o status e seus eventos juntos.
+ // A expectativa impede cliques antigos de finalizar ou reenviar uma tentativa diferente.
+ function mudar(atual,esperado,acao,opts,key,stamp,agora){
+   if(!atual||!esperado||String(atual.id)!==String(esperado.id)||tentativa(atual)!==tentativa(esperado)||atual.status!==esperado.status||String(atual.motoboy)!==String(esperado.motoboy)||Boolean(atual.conferida)!==Boolean(esperado.conferida))return;
+   const n=tentativa(atual),d={...atual},l=[];
+   const add=(tipo,extra={},t=n)=>l.push({tipo,tentativa:t,...extra});
+   const nomes=opts.nomes||{};
+   const motorista=id=>({motoboy:String(id||''),nome:String(nomes[String(id)]||'')});
+   const limparFim=()=>{d.hora_conclusao='';delete d.timestamp_conclusao;d.motivo_nao_entrega='';};
+   const limparRota=()=>{d.hora_na_rota='';delete d.timestamp_rota;};
+   if(acao==='despacho'&&atual.status==='Pendente'){
+     d.status='Na Rota';d.hora_na_rota=hora(agora);d.timestamp_rota=stamp;add('despacho',motorista(d.motoboy));
+   }else if((acao==='entregue'||acao==='nao_entregue')&&atual.status==='Na Rota'){
+     if(acao==='nao_entregue'&&!String(opts.motivo||'').trim())return;
+     d.status=acao==='entregue'?'Entregue':'Não Entregue';d.hora_conclusao=hora(agora);d.timestamp_conclusao=stamp;d.motivo_nao_entrega=acao==='nao_entregue'?String(opts.motivo).trim():'';add(acao,{...motorista(d.motoboy),...(d.motivo_nao_entrega?{motivo:d.motivo_nao_entrega}:{})});
+   }else if(acao==='voltar'&&atual.status!=='Pendente'){
+     d.status=terminal(atual)?'Na Rota':'Pendente';limparFim();if(d.status==='Pendente')limparRota();add('correcao',{anterior:atual.status,novo:d.status});
+   }else if(acao==='troca'&&atual.status!=='Entregue'&&String(opts.motoboy)!==String(atual.motoboy)){
+     if(!['1','2','3','4'].includes(String(opts.motoboy)))return;
+     d.motoboy=String(opts.motoboy);add('troca',{anterior:String(atual.motoboy),nome_anterior:String(nomes[String(atual.motoboy)]||''),...motorista(d.motoboy)});
+   }else if(acao==='conferencia'&&Boolean(atual.conferida)!==Boolean(opts.status)){
+     d.conferida=Boolean(opts.status);d.status_conferencia=d.conferida?'Conferida':'Em Aberto';add(d.conferida?'conferencia':'estorno');
+   }else if(acao==='reenvio'&&atual.status==='Não Entregue'){
+     if(!['1','2','3','4'].includes(String(opts.motoboy)))return;
+     d.tentativa=n+1;d.timestamp_reenvio=stamp;d.hora_reenvio=hora(agora);d.status='Pendente';d.motoboy=String(opts.motoboy);limparRota();limparFim();
+     add('reenvio',motorista(d.motoboy),n+1);
+     if(String(atual.motoboy)!==d.motoboy)add('troca',{anterior:String(atual.motoboy),nome_anterior:String(nomes[String(atual.motoboy)]||''),...motorista(d.motoboy)},n+1);
+     if(atual.conferida||atual.status_conferencia==='Conferida'){d.conferida=false;d.status_conferencia='Em Aberto';add('estorno',{motivo:'Nova tentativa de entrega'},n+1);}
+   }else return;
+   if(!atual.historico||!Object.keys(atual.historico).length)d.historico_parcial=true;
+   d.historico=registrar(atual,key,stamp,l);return d;
+ }
+ root.GRSHistorico={tentativa,ordenar,dataOperacao,hora,inicioOriginal,eventos,novo,mudar};
+})(typeof window!=='undefined'?window:globalThis);

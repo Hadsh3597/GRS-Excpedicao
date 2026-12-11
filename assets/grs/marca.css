@@ -1,0 +1,8 @@
+/* Identidade visual local GRS. Não altera os módulos operacionais. */
+.logo-container img[src*="assets/grs/"], img.logo[src*="assets/grs/"] { border-radius: 7px; }
+.grs-brand-lockup { display:block; width:100%; max-width:220px; height:auto; border-radius:8px; object-fit:contain; }
+
+/* Logo completa: mantém os títulos e evita reduzir a marca a um quadrado. */
+.logo-container:has(> img[src*="GRS-EXPED-NEW"]){width:clamp(100px, 20vw, 156px);height:auto;min-height:38px;flex-shrink:0;overflow:visible}
+.logo-container img[src*="GRS-EXPED-NEW"],img.logo[src*="GRS-EXPED-NEW"]{width:clamp(100px, 20vw, 156px);height:auto;max-width:100%;object-fit:contain;flex-shrink:0}
+@media(max-width:480px){.logo-container:has(> img[src*="GRS-EXPED-NEW"]),img.logo[src*="GRS-EXPED-NEW"]{width:104px}}

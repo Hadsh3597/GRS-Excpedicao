@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>GRS Entregas - Rogerio</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link rel="icon" type="image/png" href="https://cdn.grs.tec.br/carros/logo mini tech.png">
+  <link rel="icon" type="image/png" href="assets/grs/favicon.png">
   
   <style>
     :root { --primary-color: #5f0c16; --primary-light: #f9f0f1; }
@@ -18,15 +18,15 @@
     .alert-custom-info { background-color: var(--primary-light); border-color: #e2c2c6; color: var(--primary-color); }
     .time-tracker { font-size: 0.75rem; background-color: #f1f3f5; border-radius: 4px; padding: 4px 8px; }
   </style>
+  <link rel="stylesheet" href="assets/grs/marca.css?v=2">
 </head>
 <body>
 
   <div class="container py-3">
     <div class="d-flex align-items-center gap-2 mb-3 pb-2 border-bottom">
       <div class="logo-container">
-        <img src="https://cdn.grs.tec.br/carros/logo%20mini%20tech.png" alt="Logo GRS">
+        <img src="assets/grs/GRS-EXPED-NEW.png" alt="GRS Expedição">
       </div>
-      <h4 class="m-0 fw-bold text-custom-primary">GRS Entregas</h4>
     </div>
 
     <div class="alert alert-custom-info py-2 d-flex justify-content-between align-items-center shadow-sm flex-wrap gap-2">
@@ -42,9 +42,10 @@
   </div>
 
   <!-- FIREBASE INTEGRATION SCRIPT -->
+  <script src="historico.js?v=4"></script>
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-    import { getDatabase, ref, onValue, update } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+    import { getDatabase, ref, onValue, runTransaction, push, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyCVNEMoCrzed5Pn6leILGJd-hgNAbWyo2E",
@@ -78,28 +79,22 @@
       return entregasGlobais;
     };
 
-    window.marcarComoEntregue = function(id) {
-      const entrega = entregasGlobais.find(e => e.id === id);
-      if (entrega && entrega.firebaseKey) {
-        update(ref(db, `entregas/${entrega.firebaseKey}`), {
-          status: 'Entregue',
-          hora_conclusao: getHoraAtual()
-        });
-      }
-    };
-
-    window.marcarComoNaoEntregue = function(id) {
-      const motivo = prompt('Informe o motivo pela não entrega (ex: Cliente ausente):');
-      if (motivo !== null && motivo.trim() !== '') {
-        const entrega = entregasGlobais.find(e => e.id === id);
-        if (entrega && entrega.firebaseKey) {
-          update(ref(db, `entregas/${entrega.firebaseKey}`), {
-            status: 'Não Entregue',
-            hora_conclusao: getHoraAtual(),
-            motivo_nao_entrega: motivo.trim()
-          });
-        }
-      }
+    const emAtualizacao = new Set();
+    async function finalizar(id, acao, motivo='') {
+      const entrega=entregasGlobais.find(e=>String(e.id)===String(id));
+      if(!entrega||String(entrega.motoboy)!==ID_MOTOBOY||entrega.status!=='Na Rota'||emAtualizacao.has(entrega.firebaseKey))return;
+      const r=ref(db,`entregas/${entrega.firebaseKey}`),chave=push(ref(db,`entregas/${entrega.firebaseKey}/historico`)).key;
+      emAtualizacao.add(entrega.firebaseKey);
+      try{
+        const resultado=await runTransaction(r,atual=>GRSHistorico.mudar(atual,entrega,acao,{motivo},chave,serverTimestamp(),Date.now()),{applyLocally:false});
+        if(!resultado.committed)alert('A entrega foi alterada. Confira sua lista e tente novamente.');
+      }catch(erro){alert('Não foi possível atualizar a entrega: '+erro.message);}
+      finally{emAtualizacao.delete(entrega.firebaseKey);}
+    }
+    window.marcarComoEntregue = id => finalizar(id,'entregue');
+    window.marcarComoNaoEntregue = id => {
+      const motivo=prompt('Informe o motivo pela não entrega (ex: Cliente ausente):');
+      if(motivo?.trim())finalizar(id,'nao_entregue',motivo.trim());
     };
   </script>
 
@@ -177,7 +172,7 @@
 
     async function otimizarRotaMotoboy() {
       const entregas = window.getEntregas ? window.getEntregas() : [];
-      const emRota = entregas.filter(e => e.motoboy === ID_MOTOBOY && e.status === 'Na Rota');
+      const emRota = entregas.filter(e => String(e.motoboy) === ID_MOTOBOY && e.status === 'Na Rota').sort(GRSHistorico.ordenar);
 
       if (emRota.length === 0) {
         alert('Não há entregas na rota para otimizar.');
@@ -260,7 +255,7 @@
 
     function renderizarLista() {
       const entregas = window.getEntregas ? window.getEntregas() : [];
-      const emRota = entregas.filter(e => e.motoboy === ID_MOTOBOY && e.status === 'Na Rota');
+      const emRota = entregas.filter(e => String(e.motoboy) === ID_MOTOBOY && e.status === 'Na Rota').sort(GRSHistorico.ordenar);
       
       document.getElementById('contador-pendentes').textContent = `${emRota.length} na rota`;
       const container = document.getElementById('lista-motoboy');
@@ -290,7 +285,7 @@
             ${e.observacoes ? `<p class="mb-2 text-danger small"><strong>Obs:</strong> ${e.observacoes}</p>` : ''}
             
             <div class="time-tracker mb-2 text-muted">
-              ⏱️ Entrada: <strong>${e.hora_entrada}</strong> | Saiu p/ Rota: <strong>${e.hora_na_rota}</strong>
+              ⏱️ Entrada: <strong>${e.hora_reenvio || e.hora_entrada}</strong> | Saiu p/ Rota: <strong>${e.hora_na_rota}</strong>
             </div>
 
             <hr class="my-2">

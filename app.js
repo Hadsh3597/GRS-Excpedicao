@@ -23,6 +23,41 @@ const dbRefDavsAbertas = db.ref("davs_abertas");
 const dbRefMotos = db.ref("motos");
 const dbRefMotoLancamentos = db.ref("moto_lancamentos");
 const dbRefConfigMotoboys = db.ref("configuracoes/motoboys");
+const dbRefConfigSLA = db.ref("configuracoes/sla");
+let configSLA = GRSSLA.config();
+const timestampServidor = () => firebase.database.ServerValue.TIMESTAMP;
+
+function preencherConfigSLA() {
+  elemento("sla-ativo").checked = configSLA.ativo;
+  elemento("sla-ideal").value = configSLA.ideal;
+  elemento("sla-maximo").value = configSLA.maximo;
+  elemento("sla-alerta").value = configSLA.alerta;
+}
+window.salvarConfigSLA = async function() {
+  const c = {ativo:elemento("sla-ativo").checked,ideal:Number(valorElemento("sla-ideal")),maximo:Number(valorElemento("sla-maximo")),alerta:Number(valorElemento("sla-alerta"))};
+  const aviso = elemento("sla-config-status");
+  if (!GRSSLA.validarConfig(c)) { aviso.textContent = "Informe prazos inteiros válidos: ideal menor que máximo; alerta entre 1 e a diferença entre ambos."; return; }
+  const btn = elemento("sla-salvar"); btn.disabled = true;
+  try { await dbRefConfigSLA.set(c); aviso.textContent = "Configuração salva. Válida para novas entregas."; }
+  catch (erro) { aviso.textContent = "Não foi possível salvar: " + erro.message; }
+  finally { btn.disabled = false; }
+};
+function iniciarSLA() {
+  db.ref(".info/serverTimeOffset").on("value",snap=>GRSSLA.ajustarRelogio(snap.val()),console.error);
+  dbRefConfigSLA.on("value",snap=>{
+    configSLA=GRSSLA.config(snap.val());
+    elemento("sla-config-status").textContent="Configuração sincronizada. Alterações valem apenas para novas entregas.";
+    if (!elemento("modalConfiguracoes").classList.contains("show")) preencherConfigSLA();
+  },erro=>{ console.error(erro);elemento("sla-config-status").textContent="Configuração indisponível. O sistema usa o último valor recebido ou o padrão 90/120 min."; });
+  elemento("modalConfiguracoes").addEventListener("show.bs.modal",preencherConfigSLA);
+  preencherConfigSLA();
+  setInterval(GRSSLA.atualizarModal,15000);
+}
+function abrirDetalhesEntrega(e) {
+  GRSSLA.abrir(e,key=>window.entregasGlobais.find(x=>String(x.firebaseKey||x.id)===key),{
+    motoboy:nomeMotoboy,moeda:formatarMoeda,data:x=>formatarDataCompleta(obterDataEntregaISO(x))
+  });
+}
 
 window.entregasGlobais = [];
 window.avisosGlobais = [];
@@ -257,10 +292,12 @@ function iniciarListenersFirebase() {
   });
 
   dbRefEntregas.on("value", snap => {
-    window.entregasGlobais = converterSnapshot(snap).sort((a,b) => numeroSeguro(b.id)-numeroSeguro(a.id));
+    window.entregasGlobais = converterSnapshot(snap).sort(GRSHistorico.ordenar);
     carregouEntregas = true;
+    GRSControle.leituraOK();
     renderizarListas();
-  }, erro => { carregouEntregas = true; console.error(erro); });
+    GRSSLA.atualizarModal();
+  }, erro => { carregouEntregas = true; console.error(erro); GRSControle.erroLeitura(erro); renderizarListas(); });
 
   dbRefAvisos.on("value", snap => {
     window.avisosGlobais = converterSnapshot(snap).sort((a,b) => numeroSeguro(b.id)-numeroSeguro(a.id));
@@ -303,7 +340,10 @@ function iniciarListenersFirebase() {
 /* ENTREGAS */
 window.salvarEntrega = async function(event) {
   event.preventDefault();
+  if (!GRSControle.podeCadastrar()) return;
   const dav = valorElemento("dav").trim();
+  if (!dav || !valorElemento("vendedor").trim() || !valorElemento("cliente").trim() || !valorElemento("endereco").trim()) { GRSControle.mensagemCadastro("Preencha a DAV, vendedor, cliente e endereço.",true); return; }
+  GRSControle.ocuparCadastro(true);
   const entrega = {
     id: Date.now(),
     dav,
@@ -317,6 +357,11 @@ window.salvarEntrega = async function(event) {
     status: "Pendente",
     data_lancamento: hojeISO(),
     hora_entrada: getHoraAtual(),
+    timestamp_entrada: timestampServidor(),
+    sla_ativo: configSLA.ativo,
+    sla_ideal_minutos: configSLA.ideal,
+    sla_minutos: configSLA.maximo,
+    sla_alerta_minutos: configSLA.alerta,
     hora_na_rota: "",
     hora_conclusao: "",
     motivo_nao_entrega: "",
@@ -324,58 +369,84 @@ window.salvarEntrega = async function(event) {
     status_conferencia: "Em Aberto"
   };
   try {
-    await dbRefEntregas.push().set(entrega);
+    // Confere novamente no banco antes de gravar, inclusive registros criados em outra tela.
+    const snap = await dbRefEntregas.once("value");
+    if (GRSControle.duplicada(converterSnapshot(snap),dav,entrega.data_lancamento)) {
+      GRSControle.mensagemCadastro(`DAV #${dav} já cadastrada nesta data. Use o histórico ou o reenvio da entrega existente.`,true);
+      return;
+    }
+    // Chave determinística para novas DAVs: dois operadores na v5 não conseguem
+    // criar simultaneamente o mesmo número na mesma data. Mantém chaves legadas.
+    const refNova = dbRefEntregas.child(GRSControle.chaveCadastro(dav,entrega.data_lancamento));
+    const eventoKey = refNova.child("historico").push().key;
+    const novo = GRSHistorico.novo(entrega,eventoKey,timestampServidor(),nomeMotoboy(entrega.motoboy));
+    const gravacao = await refNova.transaction(atual=>atual==null?novo:undefined,undefined,false);
+    if(!gravacao.committed){GRSControle.mensagemCadastro(`DAV #${dav} já cadastrada por outro operador. Confira a lista.`,true);return;}
     elemento("form-entrega").reset();
     elemento("motoboy").value = "1";
     elemento("status-geocoding").textContent = "";
     avisosExibidos.clear();
     exibirToastConfirmacao(`✅ DAV #${dav} cadastrada!`);
-    elemento("dav").focus();
-  } catch (erro) { alert(`Erro ao cadastrar: ${erro.message}`); }
+    GRSControle.mensagemCadastro(`DAV #${dav} cadastrada com sucesso.`);
+  } catch (erro) { GRSControle.mensagemCadastro(`Não foi possível cadastrar: ${erro.message}. Os dados foram mantidos.`,true); }
+  finally { GRSControle.ocuparCadastro(false); elemento("dav").focus(); }
 };
 
-async function atualizarEntrega(id, alteracoes) {
-  const entrega = encontrarEntregaPorId(id);
-  if (!entrega?.firebaseKey) return;
-  await db.ref(`entregas/${entrega.firebaseKey}`).update(alteracoes);
+function dataOperacaoEntrega(e) { return GRSHistorico.dataOperacao(e,obterDataEntregaISO(e)); }
+const entregasEmAtualizacao = new Set();
+async function atualizarEntrega(id, acao, opcoes={}, esperado=null, silencioso=false) {
+  const entrega = esperado || encontrarEntregaPorId(id);
+  if (!entrega?.firebaseKey || entregasEmAtualizacao.has(entrega.firebaseKey)) return false;
+  if (!GRSControle.conectado()) { if(!silencioso) GRSControle.aviso("Sem conexão","Aguarde a reconexão antes de alterar uma entrega."); return false; }
+  const ref = dbRefEntregas.child(entrega.firebaseKey), chave = ref.child("historico").push().key;
+  const nomes = Object.fromEntries(Object.entries(nomesMotoboys).map(([id,v])=>[id,v.nome]));
+  entregasEmAtualizacao.add(entrega.firebaseKey);
+  try {
+    const resultado = await ref.transaction(atual=>GRSHistorico.mudar(atual,entrega,acao,{...opcoes,nomes},chave,timestampServidor(),GRSSLA.agora()),undefined,false);
+    if (!resultado.committed) { if(!silencioso) GRSControle.aviso("Entrega alterada","A entrega foi alterada ou esta ação não está mais disponível. Confira a lista e tente novamente."); return false; }
+    return true;
+  } catch(erro) { if(!silencioso) GRSControle.aviso("Não foi possível atualizar",erro.message); return false; }
+  finally { entregasEmAtualizacao.delete(entrega.firebaseKey); }
 }
-
-window.colocarNaRota = id => atualizarEntrega(id, {status:"Na Rota", hora_na_rota:getHoraAtual()});
-window.marcarComoEntregue = id => atualizarEntrega(id, {status:"Entregue", hora_conclusao:getHoraAtual()});
-
+window.colocarNaRota = id => atualizarEntrega(id,"despacho");
+window.marcarComoEntregue = id => atualizarEntrega(id,"entregue");
 window.marcarComoNaoEntregue = async function(id) {
-  const motivo = prompt("Informe o motivo da não entrega:");
+  const e=encontrarEntregaPorId(id); if(!e || e.status!=="Na Rota")return;
+  const motivo = await GRSControle.perguntar("Entrega não realizada",`Informe o motivo da não entrega da DAV #${e.dav}.`,"motivo");
   if (!motivo?.trim()) return;
-  await atualizarEntrega(id, {status:"Não Entregue", hora_conclusao:getHoraAtual(), motivo_nao_entrega:motivo.trim()});
+  await atualizarEntrega(id,"nao_entregue",{motivo:motivo.trim()},e);
 };
-
-window.voltarStatusEntrega = async function(id) {
-  const e = encontrarEntregaPorId(id);
-  if (!e) return;
-  if (["Entregue","Não Entregue"].includes(e.status)) {
-    await atualizarEntrega(id, {status:"Na Rota", hora_conclusao:"", motivo_nao_entrega:""});
-  } else if (e.status === "Na Rota") {
-    await atualizarEntrega(id, {status:"Pendente", hora_na_rota:"", hora_conclusao:"", motivo_nao_entrega:""});
-  }
-};
-
+window.voltarStatusEntrega = id => atualizarEntrega(id,"voltar");
 window.alterarMotoboyEntrega = async function(id, motoboy) {
   const e = encontrarEntregaPorId(id);
-  if (e?.status === "Entregue") return alert("Não é possível alterar uma entrega concluída.");
-  await atualizarEntrega(id, {motoboy:String(motoboy)});
+  if (e?.status === "Entregue") return GRSControle.aviso("Entrega concluída","Não é possível alterar uma entrega concluída.");
+  if(!e||String(e.motoboy)===String(motoboy))return;
+  if(!await atualizarEntrega(id,"troca",{motoboy},e))renderizarListas();
+};
+window.abrirReenvioEntrega = function(id) {
+  const e=encontrarEntregaPorId(id); if(!e||e.status!=="Não Entregue")return;
+  let m=document.getElementById("modalReenvioEntrega");
+  if(!m){m=document.createElement("div");m.id="modalReenvioEntrega";m.className="modal fade";m.tabIndex=-1;m.setAttribute("aria-labelledby","grs-reenvio-titulo");document.body.appendChild(m);}
+  m.innerHTML=`<div class="modal-dialog modal-dialog-centered"><div class="modal-content grs-detalhes-shell"><div class="modal-header grs-detalhes-header"><h5 class="modal-title" id="grs-reenvio-titulo">Reenviar entrega #${escaparHTML(e.dav)}</h5><button class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button></div><div class="modal-body"><p class="mb-2">Nova tentativa para <strong>${escaparHTML(e.cliente)}</strong>.</p><div class="grs-info-item mb-3"><div class="grs-detalhes-label">Motivo da tentativa anterior</div>${escaparHTML(textoSeguro(e.motivo_nao_entrega))}</div><label class="form-label fw-bold" for="grs-reenvio-motoboy">Entregador da nova tentativa</label><select class="form-select" id="grs-reenvio-motoboy">${Object.entries(nomesMotoboys).map(([id,d])=>`<option value="${id}" ${id===String(e.motoboy)?'selected':''}>${escaparHTML(d.nome)}</option>`).join('')}</select><small class="d-block text-muted mt-3">A entrega voltará para pendente, no topo da lista. O prazo da nova tentativa começa agora; o cadastro e o histórico original serão preservados.</small>${e.conferida?'<small class="d-block text-warning mt-2">A conferência será reaberta para a nova tentativa.</small>':''}</div><div class="modal-footer"><button class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button><button class="btn btn-custom-primary" id="grs-reenvio-confirmar">Confirmar reenvio</button></div></div></div>`;
+  const instancia=bootstrap.Modal.getOrCreateInstance(m);instancia.show();
+  const btn=m.querySelector('#grs-reenvio-confirmar');btn.onclick=async()=>{
+    const destino=m.querySelector('#grs-reenvio-motoboy').value;btn.disabled=true;
+    try { if(await atualizarEntrega(id,"reenvio",{motoboy:destino},e)){
+      instancia.hide();const p=new URLSearchParams(location.search);if(p.get('m')){history.pushState({},'',`index.html?m=${encodeURIComponent(destino)}`);elemento('filtro-data-motoboy').value=hojeISO();}else{elemento('filtro-data-admin').value=hojeISO();}renderizarListas();exibirToastConfirmacao('✅ Entrega reenviada! Nova tentativa iniciada.');
+    }}finally{btn.disabled=false;}
+  };
 };
 
 window.removerEntrega = async function(id) {
-  if (!confirm("Deseja apagar esta entrega?")) return;
   const e = encontrarEntregaPorId(id);
-  if (e?.firebaseKey) {
-    await db.ref(`entregas/${e.firebaseKey}`).remove();
-    exibirToastConfirmacao("✅ Entrega excluída!");
-  }
+  if (!e?.firebaseKey || !await GRSControle.perguntar("Excluir entrega",`Excluir definitivamente a DAV #${e.dav}? Seu histórico também será apagado.`,"excluir")) return;
+  if(!GRSControle.conectado()) return GRSControle.aviso("Sem conexão","Aguarde a reconexão para excluir a entrega.");
+  try { await db.ref(`entregas/${e.firebaseKey}`).remove(); exibirToastConfirmacao("✅ Entrega excluída!"); }
+  catch(erro){ GRSControle.aviso("Erro ao excluir",erro.message); }
 };
 
 window.marcarConferida = (id, status=true) =>
-  atualizarEntrega(id, {conferida:Boolean(status), status_conferencia:status?"Conferida":"Em Aberto"});
+  atualizarEntrega(id, "conferencia", {status:Boolean(status)});
 
 /* COPIAR DADOS DA ENTREGA */
 const ICONE_COPIAR = `<svg viewBox="0 0 16 16" width="1em" height="1em" fill="currentColor" aria-hidden="true"><path d="M4 1.5A1.5 1.5 0 0 1 5.5 0h7A1.5 1.5 0 0 1 14 1.5v9a1.5 1.5 0 0 1-1.5 1.5H12v-1h.5a.5.5 0 0 0 .5-.5v-9a.5.5 0 0 0-.5-.5h-7a.5.5 0 0 0-.5.5V2H4z"/><path d="M1.5 4A1.5 1.5 0 0 0 0 5.5v9A1.5 1.5 0 0 0 1.5 16h7a1.5 1.5 0 0 0 1.5-1.5v-9A1.5 1.5 0 0 0 8.5 4zM1 5.5a.5.5 0 0 1 .5-.5h7a.5.5 0 0 1 .5.5v9a.5.5 0 0 1-.5.5h-7a.5.5 0 0 1-.5-.5z"/></svg>`;
@@ -441,46 +512,72 @@ function criarCardEntrega(entrega, permitirTroca, painelAdmin) {
       `<button onclick='marcarComoEntregue(${idJS})' class="btn btn-sm btn-success">✅ Entregue</button>
        <button onclick='marcarComoNaoEntregue(${idJS})' class="btn btn-sm btn-danger">❌ Não entregue</button>`;
   }
+  if (!painelAdmin && entrega.status === "Não Entregue") acao = `<button onclick='abrirReenvioEntrega(${idJS})' class="btn btn-sm btn-custom-primary">🔄 Reenviar</button>`;
   const voltar = entrega.status !== "Pendente" ? `<button onclick='voltarStatusEntrega(${idJS})' class="btn btn-sm btn-outline-warning">↩️ Voltar</button>` : "";
 
+  if(painelAdmin) return GRSControle.criarCard(entrega,{idJS,motoboy,seletor,acao,voltar});
   card.className = `card shadow-sm border-0 ${["Entregue","Não Entregue"].includes(entrega.status)?"opacity-75":""}`;
   card.innerHTML = `
     <div class="card-body py-2 px-3">
       <div class="d-flex justify-content-between align-items-start gap-2 flex-wrap">
         <div><strong>#${escaparHTML(textoSeguro(entrega.dav))}</strong> - ${escaparHTML(textoSeguro(entrega.cliente))}
-          <span class="badge ${badges[entrega.status]||"bg-secondary"} ms-2">${escaparHTML(textoSeguro(entrega.status))}</span>
+          <span class="badge ${GRSAlmoco.pausada(entrega)?"grs-badge-almoco":badges[entrega.status]||"bg-secondary"} ms-2" title="${GRSAlmoco.pausada(entrega)?"A entrega pode já ter sido realizada. Aguardando confirmação do entregador.":""}">${GRSAlmoco.pausada(entrega)?"Entregador em almoço":escaparHTML(textoSeguro(entrega.status))}</span>${GRSHistorico.tentativa(entrega)>1?` <span class="badge bg-info text-dark">${GRSHistorico.tentativa(entrega)}ª tentativa</span>`:""}
         </div>
         <div class="text-end">${seletor}<small class="d-block text-muted">${formatarMoeda(entrega.valor)} (${escaparHTML(textoSeguro(entrega.pagamento))})</small></div>
       </div>
       <small class="text-muted d-block"><strong>Vend:</strong> ${escaparHTML(textoSeguro(entrega.vendedor))} | <strong>End:</strong> ${escaparHTML(textoSeguro(entrega.endereco))}<button type="button" class="btn-copiar-entrega" onclick='copiarDadosEntrega(${idJS},this)' title="Copiar cliente, endereço e vendedor" aria-label="Copiar cliente, endereço e vendedor">${ICONE_COPIAR}</button></small>
       ${entrega.observacoes?`<small class="text-danger d-block"><strong>Obs:</strong> ${escaparHTML(entrega.observacoes)}</small>`:""}
       <div class="d-flex justify-content-between align-items-center mt-2 pt-2 border-top gap-2 flex-wrap">
-        <div class="time-tracker">📥 ${escaparHTML(textoSeguro(entrega.hora_entrada))} | 🛵 ${escaparHTML(textoSeguro(entrega.hora_na_rota))} | 🏁 ${escaparHTML(textoSeguro(entrega.hora_conclusao))}</div>
+        <div class="time-tracker">📥 ${escaparHTML(textoSeguro(entrega.hora_reenvio || entrega.hora_entrada))} | 🛵 ${escaparHTML(textoSeguro(entrega.hora_na_rota))} | 🏁 ${escaparHTML(textoSeguro(entrega.hora_conclusao))}</div>
         <div class="d-flex gap-1 flex-wrap">${acao}${voltar}<button onclick='removerEntrega(${idJS})' class="btn btn-sm btn-outline-danger">🗑️</button></div>
       </div>
       ${entrega.status==="Não Entregue"?`<small class="text-danger fw-bold">Motivo: ${escaparHTML(textoSeguro(entrega.motivo_nao_entrega))}</small>`:""}
     </div>`;
+  GRSSLA.tornarClicavel(card,()=>abrirDetalhesEntrega(entrega));
   return card;
 }
 
-function renderizarListaAdmin() {
-  const c = elemento("lista-admin");
-  const filtro = valorElemento("filtro-data-admin");
-  const lista = window.entregasGlobais.filter(e => !filtro || obterDataEntregaISO(e) === filtro);
-  c.innerHTML = "";
-  if (!carregouEntregas) return c.innerHTML = `<div class="text-center text-muted py-4">Carregando...</div>`;
-  if (!lista.length) return c.innerHTML = `<div class="text-center text-muted py-4">Nenhuma entrega encontrada.</div>`;
-  lista.forEach(e => c.appendChild(criarCardEntrega(e,true,true)));
-}
+function renderizarListaAdmin() { GRSControle.renderizar(); }
 
 function renderizarListaMotoboy(id) {
   const c = elemento("lista-motoboy");
   const filtro = valorElemento("filtro-data-motoboy");
   elemento("titulo-motoboy").textContent = `Entregas do Motoboy - ${nomeMotoboy(id)}`;
-  const lista = window.entregasGlobais.filter(e => String(e.motoboy)===String(id) && (!filtro || obterDataEntregaISO(e)===filtro));
+  atualizarAlmocoUI();
+  const lista = window.entregasGlobais.filter(e => String(e.motoboy)===String(id) && (!filtro || dataOperacaoEntrega(e)===filtro));
   c.innerHTML = "";
   if (!lista.length) return c.innerHTML = `<div class="text-center text-muted py-5">Nenhuma entrega encontrada.</div>`;
   lista.forEach(e => c.appendChild(criarCardEntrega(e,false,false)));
+}
+
+/* ALMOÇO - controle exclusivo das abas administrativas dos entregadores. */
+let almocoOcupado=false;
+function atualizarAlmocoUI(){
+  const btn=elemento("almoco-toggle"),label=elemento("almoco-situacao"),id=new URLSearchParams(location.search).get("m");
+  if(!btn||!label||!["1","2","3","4"].includes(id))return;
+  const ativa=GRSAlmoco.ativa(id),pronto=GRSAlmoco.pronto();
+  btn.disabled=almocoOcupado||!pronto||!GRSControle.conectado();
+  btn.textContent=almocoOcupado?"Salvando…":ativa?"Encerrar almoço":"Iniciar almoço";
+  btn.className=`btn btn-sm ${ativa?"btn-success":"btn-outline-secondary"}`;
+  label.textContent=!pronto?(GRSAlmoco.erro()?"Situação do almoço indisponível":"Carregando situação do almoço…"):ativa?`Em almoço desde ${new Date(GRSAlmoco.inicioAtivo(id)).toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo",dateStyle:"short",timeStyle:"short"})} · Prazos pausados`:"Disponível para entregas";
+}
+function iniciarAlmoco(){
+  const ref=db.ref("configuracoes/almocos");
+  ref.on("value",snap=>{GRSAlmoco.carregar(snap.val());atualizarAlmocoUI();GRSSLA.atualizarModal();const p=new URLSearchParams(location.search);if(p.get("m"))renderizarListaMotoboy(p.get("m"));else if(!p.get("view"))renderizarListaAdmin();},erro=>{GRSAlmoco.falhou();console.error(erro);atualizarAlmocoUI();GRSSLA.atualizarModal();const p=new URLSearchParams(location.search);if(p.get("m"))renderizarListaMotoboy(p.get("m"));else if(!p.get("view"))renderizarListaAdmin();});
+  elemento("almoco-toggle").onclick=async()=>{
+    const id=new URLSearchParams(location.search).get("m");
+    if(!["1","2","3","4"].includes(id)||almocoOcupado||!GRSAlmoco.pronto()||!GRSControle.conectado())return;
+    const anterior=GRSAlmoco.chaveAtiva(id),nome=nomeMotoboy(id);
+    almocoOcupado=true;atualizarAlmocoUI();
+    try{
+      if(!await GRSControle.perguntar(anterior?"Encerrar almoço":"Iniciar almoço",anterior?`${nome} voltou? Os prazos das entregas em aberto voltarão a contar.`:`${nome} vai almoçar? As entregas em aberto indicarão que aguardam confirmação e seus prazos ficarão pausados até o retorno.`))return;
+      if(!GRSControle.conectado())throw new Error("Sem conexão com Firebase.");
+      const no=ref.child(id),chave=no.child("intervalos").push().key;
+      const r=await no.transaction(atual=>GRSAlmoco.mudar(atual,anterior,chave,timestampServidor()),undefined,false);
+      if(!r.committed)throw new Error("A situação foi alterada em outro computador. Confira e tente novamente.");
+      exibirToastConfirmacao(anterior?`${nome} retornou do almoço.`:`Almoço de ${nome} iniciado.`);
+    }catch(e){GRSControle.aviso("Não foi possível atualizar almoço",e.message);}finally{almocoOcupado=false;atualizarAlmocoUI();}
+  };
 }
 
 /* CONFERÊNCIA */
@@ -490,7 +587,7 @@ function renderizarConferencia() {
   const lista = window.entregasGlobais.filter(e => {
     const p = normalizarTexto(e.pagamento);
     return (p.includes("dinheiro") || p.includes("cartao")) && e.conferida !== true &&
-      normalizarTexto(e.status_conferencia) !== "conferida" && (!filtro || obterDataEntregaISO(e)===filtro);
+      normalizarTexto(e.status_conferencia) !== "conferida" && (!filtro || dataOperacaoEntrega(e)===filtro);
   }).sort((a,b)=>numeroSeguro(a.id)-numeroSeguro(b.id));
 
   tbody.innerHTML = "";
@@ -520,9 +617,8 @@ function selecionarLinhaConferencia(index) {
   linhas[indiceConferencia]?.scrollIntoView({block:"nearest"});
 }
 
-function executarConferencia(id) {
-  historicoConferidos.push(String(id));
-  window.marcarConferida(id,true);
+async function executarConferencia(id) {
+  if(await window.marcarConferida(id,true)) historicoConferidos.push(String(id));
 }
 
 /* AVISOS */
@@ -1041,11 +1137,13 @@ async function identificarMotoboyAutomatico() {
   const status=elemento("status-geocoding");
   if(!endereco||!status)return;
 
+  const token=GRSControle.inicioGeocode();
   status.textContent="🔍 Identificando rota automaticamente...";
   status.className="form-text text-muted";
 
   try {
     const resultado=await geocodificarEnderecoMapa(endereco);
+    if(!GRSControle.geocodeValido(token,endereco))return;
 
     if(!resultado){
       if(ultimoErroGeocode){
@@ -1070,10 +1168,11 @@ async function identificarMotoboyAutomatico() {
       status.className="form-text text-warning";
     }
   }catch(erro){
+    if(!GRSControle.geocodeValido(token,endereco))return;
     console.error(erro);
     status.textContent="⚠️ Não foi possível determinar a rota.";
     status.className="form-text text-muted";
-  }
+  }finally{GRSControle.fimGeocode(token);}
 }
 
 /* MOTOS */
@@ -1781,12 +1880,12 @@ function inicializarNavegacao() {
 
 /* XLSX */
 function exportarXLSX() {
-  if(!window.XLSX)return alert("Biblioteca XLSX não carregada.");
+  if(!window.XLSX)return GRSControle.aviso("Exportação indisponível","Biblioteca XLSX não carregada.");
   const p=new URLSearchParams(location.search),motoboy=p.get("m");
   const filtro=motoboy?valorElemento("filtro-data-motoboy"):valorElemento("filtro-data-admin");
-  const lista=window.entregasGlobais.filter(e=>(!filtro||obterDataEntregaISO(e)===filtro)&&(!motoboy||String(e.motoboy)===motoboy));
-  if(!lista.length)return alert("Não há entregas para exportar.");
-  const dados=lista.map(e=>({"Data":obterDataEntregaISO(e),"DAV":e.dav,"Vendedor":e.vendedor,"Cliente":e.cliente,
+  const lista=motoboy?window.entregasGlobais.filter(e=>(!filtro||dataOperacaoEntrega(e)===filtro)&&String(e.motoboy)===motoboy):GRSControle.filtradas();
+  if(!lista.length)return GRSControle.aviso("Nenhuma entrega","Não há entregas para exportar com os filtros atuais.");
+  const dados=lista.map(e=>({"Data":obterDataEntregaISO(e),"Data da operação":dataOperacaoEntrega(e),"Tentativas":GRSHistorico.tentativa(e),"DAV":e.dav,"Vendedor":e.vendedor,"Cliente":e.cliente,
     "Endereço":e.endereco,"Valor":numeroSeguro(e.valor),"Pagamento":e.pagamento,
     "Motoboy":nomeMotoboy(e.motoboy),"Status":e.status,"Observações":e.observacoes||""}));
   const ws=XLSX.utils.json_to_sheet(dados),wb=XLSX.utils.book_new();
@@ -1868,6 +1967,9 @@ document.addEventListener("DOMContentLoaded", () => {
   inicializarNavegacao();
 
   elemento("btnConfirmarAvisoAlerta").onclick = () => { modalAvisoInstance?.hide(); setTimeout(exibirProximoAviso, 300); };
+  GRSControle.iniciar();
+  iniciarAlmoco();
+  iniciarSLA();
   iniciarListenersFirebase();
   renderizarListas();
 });

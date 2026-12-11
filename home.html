@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GRS Hub - Central de acessos</title>
+  <link rel="icon" type="image/png" href="assets/grs/favicon.png">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <script>
+    if (localStorage.getItem('grs_tema') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+  </script>
+  <style>
+    :root { --primary:#5f0c16; --primary-light:#f9f0f1; --bg:#f8f9fa; --surface:#fff; --text:#333; --muted:#6c757d; --border:#dee2e6; }
+    html[data-theme="dark"] { --primary:#9b3150; --primary-light:#2a1623; --bg:#0d0914; --surface:#151020; --text:#f3edf7; --muted:#a99db3; --border:#33243e; color-scheme:dark; }
+    body { background:var(--bg); color:var(--text); min-height:100vh; transition:.25s; }
+    .logo { width:48px; height:48px; object-fit:contain; }
+    .text-primary-grs { color:var(--primary); }
+    .topbar { border-bottom:1px solid var(--border); }
+    .search { max-width:420px; background:var(--surface); color:var(--text); border-color:var(--border); }
+    .search:focus { background:var(--surface); color:var(--text); border-color:var(--primary); box-shadow:0 0 0 .2rem rgba(95,12,22,.15); }
+    .grupo-titulo { font-size:.8rem; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); font-weight:700; }
+    .tile { display:flex; align-items:stretch; background:var(--surface); border:1px solid var(--border); border-left:5px solid var(--primary); border-radius:12px; box-shadow:0 2px 6px rgba(0,0,0,.05); transition:transform .15s, box-shadow .15s; height:100%; }
+    .tile:hover { transform:translateY(-2px); box-shadow:0 8px 16px rgba(0,0,0,.1); }
+    .tile.dot-green { border-left-color:#198754; } .tile.dot-blue { border-left-color:#0d6efd; }
+    .tile.dot-yellow { border-left-color:#ffc107; } .tile.dot-red { border-left-color:#dc3545; }
+    .tile-main { flex:1; display:flex; gap:.9rem; align-items:center; padding:1rem; color:inherit; text-decoration:none; min-width:0; }
+    .tile-icon { font-size:1.8rem; width:48px; height:48px; display:flex; align-items:center; justify-content:center; background:var(--primary-light); border-radius:10px; flex-shrink:0; }
+    .tile-nome { font-weight:700; line-height:1.2; }
+    .tile-desc { font-size:.82rem; color:var(--muted); }
+    .tile-acoes { display:flex; flex-direction:column; border-left:1px solid var(--border); }
+    .tile-acoes a, .tile-acoes button { flex:1; border:0; background:transparent; color:var(--muted); padding:0 .85rem; font-size:.78rem; text-decoration:none; display:flex; align-items:center; justify-content:center; cursor:pointer; }
+    .tile-acoes > :first-child { border-radius:0 12px 0 0; } .tile-acoes > :last-child { border-radius:0 0 12px 0; }
+    .tile-acoes a:hover, .tile-acoes button:hover { background:var(--primary-light); color:var(--primary); }
+    .tile-acoes a + button, .tile-acoes button + a { border-top:1px solid var(--border); }
+    .chip { background:var(--primary); color:#fff; border-radius:20px; padding:.3rem .8rem; font-size:.82rem; font-weight:600; }
+    .badge-rota { font-size:.7rem; }
+    .rodape { font-size:.75rem; color:var(--muted); text-align:center; padding:2rem 0 1rem; }
+  </style>
+  <link rel="stylesheet" href="assets/grs/marca.css?v=2">
+</head>
+<body>
+  <div class="container py-3 py-md-4">
+    <header class="topbar d-flex flex-wrap align-items-center justify-content-between gap-3 pb-3 mb-4">
+      <div class="d-flex align-items-center gap-3">
+        <img class="logo" src="assets/grs/GRS-EXPED-NEW.png" alt="GRS Expedição">
+
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        <span class="chip d-none" id="chip-total"></span>
+        <button class="btn btn-outline-secondary btn-sm" id="btn-tema" title="Alternar tema">🌓</button>
+      </div>
+    </header>
+
+    <input type="search" id="busca" class="form-control search mb-4" placeholder="🔍 Buscar página ou entregador...">
+    <div id="conteudo"></div>
+    <div class="rodape">© 2026 GRS LAB. Todos os direitos reservados.</div>
+  </div>
+
+  <script>
+    // Se o hub ficar em outra pasta, ajuste aqui (ex: "/expedicao/" ou "https://grs.tec.br/expedicao/")
+    const BASE = '';
+
+    const GRUPOS = [
+      { titulo: 'Expedição', itens: [
+        { n: 'Controle de entregas', i: '📦', d: 'Lançar e acompanhar as entregas', h: 'index.html' },
+        { n: 'Avisos', i: '🔔', d: 'Recados e avisos da operação', h: 'index.html?view=avisos' },
+        { n: 'Ocorrências', i: '⚠️', d: 'Registro de ocorrências', h: 'index.html?view=ocorrencias' },
+        { n: 'Controle de motos', i: '🏍️', d: 'Frota e manutenção das motos', h: 'index.html?view=motos' },
+        { n: 'Conferência de Notas', i: '📋', d: 'Conferir notas das entregas', h: 'index.html?view=conferencia' },
+        { n: "DAV's abertas", i: '📂', d: "DAV's ainda em aberto", h: 'index.html?view=davs-abertas' }
+      ]},
+      { titulo: 'Indicadores', itens: [
+        { n: 'Dashboard & Indicadores', i: '📊', d: 'KPIs, ocorrências da semana e export XLSX', h: 'dashboard.html' },
+        { n: 'GRS Analytics', i: '📈', d: 'Dashboard executivo com gráficos', h: 'dash.html' }
+      ]}
+    ];
+
+    const MOTOBOYS = [
+      { id: '1', n: 'Wellington', cor: 'green',  painel: 'wellington.html' },
+      { id: '2', n: 'Rogerio',    cor: 'blue',   painel: 'rogerio.html' },
+      { id: '3', n: 'Giovane',    cor: 'yellow', painel: 'giovane.html' },
+      { id: '4', n: 'Djavan',     cor: 'red',    painel: 'djavan.html' }
+    ];
+
+    const url = h => BASE + h;
+    const copiarBtn = h => `<button type="button" data-copiar="${h}" title="Copiar link">🔗<br>copiar</button>`;
+
+    function tile(it) {
+      return `<div class="col-12 col-md-6 col-xl-4 item" data-busca="${(it.n + ' ' + it.d).toLowerCase()}">
+        <div class="tile">
+          <a class="tile-main" href="${url(it.h)}"><span class="tile-icon">${it.i}</span>
+            <span><div class="tile-nome">${it.n}</div><div class="tile-desc">${it.d}</div></span></a>
+          <div class="tile-acoes">${copiarBtn(it.h)}</div>
+        </div></div>`;
+    }
+
+    function tileMotoboy(m) {
+      return `<div class="col-12 col-md-6 col-xl-3 item" data-busca="${m.n.toLowerCase()} motoboy entregador">
+        <div class="tile dot-${m.cor}">
+          <a class="tile-main" href="${url(m.painel)}"><span class="tile-icon">🛵</span>
+            <span><div class="tile-nome">${m.n}</div>
+              <span class="badge bg-secondary badge-rota" id="rota-${m.id}">- na rota</span></span></a>
+          <div class="tile-acoes">
+            <a href="${url('index.html?m=' + m.id)}" title="Ver na visão da expedição">👁️<br>gestão</a>
+            ${copiarBtn(m.painel)}
+          </div>
+        </div></div>`;
+    }
+
+    function render() {
+      let html = GRUPOS.map(g => `<section class="grupo mb-4"><div class="grupo-titulo mb-2">${g.titulo}</div>
+        <div class="row g-3">${g.itens.map(tile).join('')}</div></section>`).join('');
+      html += `<section class="grupo mb-4"><div class="grupo-titulo mb-2">🛵 Entregadores (painel do motoboy)</div>
+        <div class="row g-3">${MOTOBOYS.map(tileMotoboy).join('')}</div></section>`;
+      document.getElementById('conteudo').innerHTML = html;
+    }
+    render();
+
+    // Busca: esconde cards e grupos vazios
+    document.getElementById('busca').addEventListener('input', e => {
+      const q = e.target.value.trim().toLowerCase();
+      document.querySelectorAll('.item').forEach(el => el.classList.toggle('d-none', q && !el.dataset.busca.includes(q)));
+      document.querySelectorAll('.grupo').forEach(g => g.classList.toggle('d-none', !g.querySelector('.item:not(.d-none)')));
+    });
+
+    // Copiar link (link completo, pronto pra mandar no WhatsApp)
+    document.addEventListener('click', async e => {
+      const b = e.target.closest('[data-copiar]');
+      if (!b) return;
+      const link = new URL(url(b.dataset.copiar), location.href).href;
+      const original = b.innerHTML;
+      try { await navigator.clipboard.writeText(link); b.innerHTML = '✅<br>copiado'; }
+      catch (_) { prompt('Copie o link:', link); }
+      setTimeout(() => b.innerHTML = original, 1500);
+    });
+
+    // Tema (mesma chave das outras telas)
+    document.getElementById('btn-tema').onclick = () => {
+      const escuro = document.documentElement.getAttribute('data-theme') === 'dark';
+      if (escuro) { document.documentElement.removeAttribute('data-theme'); localStorage.setItem('grs_tema', 'light'); }
+      else { document.documentElement.setAttribute('data-theme', 'dark'); localStorage.setItem('grs_tema', 'dark'); }
+    };
+  </script>
+
+  <!-- Contadores ao vivo (opcional: se o Firebase falhar, a home continua funcionando) -->
+  <script type="module">
+    try {
+      const { initializeApp } = await import('https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js');
+      const { getDatabase, ref, onValue } = await import('https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js');
+      const app = initializeApp({
+        apiKey: "AIzaSyCVNEMoCrzed5Pn6leILGJd-hgNAbWyo2E",
+        authDomain: "sistema-de-entregas-89bab.firebaseapp.com",
+        databaseURL: "https://sistema-de-entregas-89bab-default-rtdb.firebaseio.com",
+        projectId: "sistema-de-entregas-89bab",
+        storageBucket: "sistema-de-entregas-89bab.firebasestorage.app",
+        messagingSenderId: "383878275976",
+        appId: "1:383878275976:web:4f2d952e2af82ff0c1503d"
+      });
+      onValue(ref(getDatabase(app), 'entregas'), snap => {
+        const lista = Object.values(snap.val() || {}).filter(e => e.status === 'Na Rota');
+        let total = 0;
+        MOTOBOYS.forEach(m => {
+          const n = lista.filter(e => e.motoboy === m.id).length;
+          total += n;
+          const el = document.getElementById('rota-' + m.id);
+          if (el) { el.textContent = n + ' na rota'; el.className = 'badge badge-rota ' + (n ? 'badge-custom bg-success' : 'bg-secondary'); }
+        });
+        const chip = document.getElementById('chip-total');
+        chip.textContent = '🛵 ' + total + ' na rota agora';
+        chip.classList.remove('d-none');
+      });
+    } catch (e) { console.warn('Contadores indisponíveis:', e); }
+  </script>
+</body>
+</html>

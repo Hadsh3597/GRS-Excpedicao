@@ -6,10 +6,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>GRS Expedição</title>
-  <link rel="icon" type="image/png" href="https://cdn.grs.tec.br/carros/logo%20mini%20tech.png">
+  <link rel="icon" type="image/png" href="assets/grs/favicon.png">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" rel="stylesheet">
   <link rel="stylesheet" href="style.css?v=8">
+  <link rel="stylesheet" href="sla.css?v=5.2">
+  <link rel="stylesheet" href="controle.css?v=5.2">
 
   <script>
     (function () {
@@ -18,6 +20,7 @@
       }
     })();
   </script>
+  <link rel="stylesheet" href="assets/grs/marca.css?v=2">
 </head>
 
 <body>
@@ -35,10 +38,7 @@
     <aside class="sidebar p-3">
       <div>
         <div class="d-flex align-items-center gap-2 mb-4 pb-3 border-bottom">
-          <div class="logo-container">
-            <img src="https://cdn.grs.tec.br/carros/logo%20mini%20tech.png" alt="Logo GRS">
-          </div>
-          <h4 class="m-0 fw-bold text-custom-primary">GRS Expedição</h4>
+          <img class="grs-brand-lockup" src="assets/grs/GRS-EXPED-NEW.png" alt="GRS Expedição">
         </div>
 
         <nav class="nav nav-pills flex-column" id="sidebar-nav">
@@ -75,11 +75,12 @@
     </aside>
 
     <main class="content-area">
-      <div id="view-admin">
-        <div class="row g-4">
-          <div class="col-lg-5">
-            <div class="card shadow-sm border-0">
-              <div class="card-header bg-custom-primary text-white fw-bold">Lançar Nova Entrega</div>
+      <div id="view-admin" class="grs-controle">
+        <header class="controle-topo"><h2>Controle de entregas</h2><span id="controle-conexao" class="controle-conexao" role="status"><i></i> Conectando…</span></header>
+        <div class="controle-layout">
+          <div class="controle-cadastro">
+            <div class="card controle-panel">
+              <div class="controle-panel-header"><h5>Nova entrega</h5></div>
               <div class="card-body bg-white">
                 <form id="form-entrega" onsubmit="salvarEntrega(event)" autocomplete="off">
                   <div class="row g-2 mb-2">
@@ -117,7 +118,7 @@
                   <div class="row g-2 mb-2">
                     <div class="col-6">
                       <label class="form-label small mb-1">Valor (R$)</label>
-                      <input type="number" step="0.01" id="valor" class="form-control" required placeholder="0.00">
+                      <input type="number" min="0" step="0.01" id="valor" class="form-control" required placeholder="0.00">
                     </div>
                     <div class="col-6">
                       <label class="form-label small mb-1">Pagamento</label>
@@ -137,45 +138,54 @@
                   </div>
 
                   <div class="mb-3">
-                    <label class="form-label small mb-1">Atribuir Motoboy</label>
+                    <label class="form-label small mb-1">Entregador</label>
                     <select id="motoboy" class="form-select" required></select>
                   </div>
 
-                  <button type="submit" class="btn btn-custom-primary w-100 fw-bold">Cadastrar Entrega</button>
+                  <div id="controle-cadastro-status" class="controle-form-msg" role="status" aria-live="polite"></div>
+                  <button type="submit" id="controle-cadastrar" class="btn btn-custom-primary w-100 fw-bold">Cadastrar entrega</button>
+                  <small class="controle-shortcut">Ctrl + Enter para cadastrar</small>
                 </form>
               </div>
             </div>
+
           </div>
 
-          <div class="col-lg-7">
-            <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
-              <h5 class="m-0 fw-bold text-custom-primary">Lista de Entregas</h5>
-              <div class="d-flex align-items-center gap-2 flex-wrap">
-                <button class="btn btn-sm btn-custom-primary fw-bold" onclick="marcarTodasNaRotaComoEntregues()"
-                  title="Marca como Entregue tudo que ainda está Na Rota">✅ Marcar todas como entregue</button>
-                <div class="input-group input-group-sm" style="width:auto">
-                  <span class="input-group-text bg-white text-muted fw-bold">📅 Dia:</span>
-                  <input type="date" id="filtro-data-admin" class="form-control form-control-sm"
-                    onchange="renderizarListas()">
-                </div>
-                <button class="btn btn-sm btn-success" onclick="exportarXLSX()">📊 Exportar XLSX</button>
+          <section class="controle-listagem" aria-label="Lista de entregas">
+            <div class="controle-filtros controle-panel">
+              <div class="controle-list-title"><div><h5>Entregas</h5><small id="controle-resultados" role="status">Carregando…</small></div><div class="controle-date"><input type="date" id="filtro-data-admin" aria-label="Data das entregas" class="form-control form-control-sm"><div class="dropdown"><button type="button" class="btn btn-sm btn-outline-secondary controle-mais" data-bs-toggle="dropdown" aria-label="Mais opções" title="Mais opções">⋯</button><ul class="dropdown-menu dropdown-menu-end"><li><button type="button" class="dropdown-item" id="controle-abrir-distribuicao">Distribuição dos entregadores</button></li><li><button type="button" class="dropdown-item" id="controle-selecao" aria-pressed="false">Selecionar entregas</button></li><li><button type="button" class="dropdown-item" onclick="marcarTodasNaRotaComoEntregues()">Concluir entregas em rota (filtradas)</button></li><li><button type="button" class="dropdown-item" onclick="exportarXLSX()">Exportar entregas</button></li><li><button type="button" class="dropdown-item" id="controle-abrir-ordem">Ordenação</button></li></ul></div></div></div>
+              <div class="controle-search-row"><div class="controle-busca"><span aria-hidden="true">⌕</span><input type="search" id="controle-busca" class="form-control" aria-label="Buscar entregas" placeholder="Buscar DAV, cliente ou endereço…"></div><button type="button" class="btn btn-sm btn-outline-secondary" id="controle-abrir-filtros" aria-expanded="false" aria-controls="controle-filtros-avancados">Filtros<span id="controle-filtros-indicador"></span></button></div>
+              <div id="controle-filtros-avancados" class="controle-filter-grid" hidden>
+                <select id="controle-filtro-motoboy" class="form-select form-select-sm" aria-label="Filtrar por entregador"><option value="">Todos os entregadores</option></select>
+                <select id="controle-filtro-status" class="form-select form-select-sm" aria-label="Filtrar por situação"><option value="">Todas as situações</option><option>Pendente</option><option>Na Rota</option><option>Entregue</option><option>Não Entregue</option><option value="Almoço">Entregador em almoço</option></select>
+                <select id="controle-ordem" class="form-select form-select-sm" aria-label="Ordenar entregas"><option value="recentes">Mais recentes</option><option value="antigas">Mais antigas</option><option value="situacao">Por situação</option></select>
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="controle-limpar">Limpar filtros</button>
               </div>
+              <div class="controle-kpis" aria-label="Filtrar entregas por situação">
+          <button type="button" data-controle-status="" class="controle-kpi is-active" aria-pressed="true"><span>Todas</span><strong data-count="">—</strong></button>
+          <button type="button" data-controle-status="Pendente" class="controle-kpi k-pendente" aria-pressed="false"><span>Pendentes</span><strong data-count="Pendente">—</strong></button>
+          <button type="button" data-controle-status="Na Rota" class="controle-kpi k-rota" aria-pressed="false"><span>Na rota</span><strong data-count="Na Rota">—</strong></button>
+          <button type="button" data-controle-status="Entregue" class="controle-kpi k-entregue" aria-pressed="false"><span>Entregues</span><strong data-count="Entregue">—</strong></button>
+          <button type="button" data-controle-status="Não Entregue" class="controle-kpi k-falha" aria-pressed="false"><span>Não entregues</span><strong data-count="Não Entregue">—</strong></button>
+        </div>
+              <div id="controle-lote" class="controle-lote" hidden><label class="d-flex align-items-center gap-2"><input type="checkbox" class="form-check-input m-0" id="controle-todos"> Selecionar pendentes visíveis</label><span id="controle-selecionadas">0 selecionadas</span><button type="button" class="btn btn-sm btn-custom-primary" id="controle-despachar-lote" disabled>Despachar selecionadas</button></div>
             </div>
-            <div id="lista-admin" class="vstack gap-2"></div>
-          </div>
+            <div id="lista-admin" class="vstack gap-2 controle-lista"></div>
+          </section>
         </div>
       </div>
 
+      <dialog id="controle-distribuicao-modal" class="controle-dialog controle-distribuicao-dialog"><header><h5>Distribuição dos entregadores</h5><form method="dialog"><button class="btn-close" aria-label="Fechar"></button></form></header><div class="controle-dialog-body"><p class="text-muted small mb-2">Pedidos em aberto conforme os filtros.</p><div id="controle-distribuicao" class="controle-distribuicao-body"></div></div><footer><form method="dialog"><button class="btn btn-outline-secondary btn-sm">Fechar</button></form></footer></dialog>
       <div id="view-motoboy" class="d-none">
         <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-          <h5 class="m-0 fw-bold text-custom-primary" id="titulo-motoboy">Entregas do Motoboy</h5>
+          <div><h5 class="m-0 fw-bold text-custom-primary" id="titulo-motoboy">Entregas do Motoboy</h5><small id="almoco-situacao" class="text-muted" role="status"></small></div>
           <div class="d-flex align-items-center gap-2 flex-wrap">
             <div class="input-group input-group-sm" style="width:auto">
               <span class="input-group-text bg-white text-muted fw-bold">📅 Dia:</span>
               <input type="date" id="filtro-data-motoboy" class="form-control form-control-sm"
                 onchange="renderizarListas()">
             </div>
-            <button class="btn btn-sm btn-success" onclick="exportarXLSX()">📊 Exportar XLSX</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="almoco-toggle" disabled>Iniciar almoço</button><button class="btn btn-sm btn-success" onclick="exportarXLSX()">📊 Exportar XLSX</button>
           </div>
         </div>
         <div id="lista-motoboy" class="vstack gap-2"></div>
@@ -442,6 +452,7 @@
             <li class="nav-item" role="presentation"><button class="nav-link active" data-bs-toggle="pill" data-bs-target="#cfg-equipe" type="button" role="tab">👥 Equipe</button></li>
             <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#cfg-zonas" type="button" role="tab">🗺️ Zonas</button></li>
             <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#cfg-dados" type="button" role="tab">📥 Dados</button></li>
+            <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#cfg-sla" type="button" role="tab">⏱️ Prazos</button></li>
             <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#cfg-aparencia" type="button" role="tab">🎨 Aparência</button></li>
           </ul>
           <div class="tab-content">
@@ -523,6 +534,21 @@
               <div id="status-importacao" class="form-text mt-2 fw-bold"></div>
             </div>
           </section>
+            </div>
+            <div class="tab-pane fade" id="cfg-sla" role="tabpanel">
+              <section class="config-section">
+                <div class="config-section-heading"><span class="config-section-icon">⏱️</span><div><h6>Prazo das entregas</h6><p>Prazo contado automaticamente a partir do cadastro.</p></div></div>
+                <div class="config-section-content">
+                  <div class="form-check form-switch mb-3"><input type="checkbox" class="form-check-input" id="sla-ativo" checked><label class="form-check-label" for="sla-ativo">Acompanhar o prazo das novas entregas</label></div>
+                  <div class="row g-2">
+                    <div class="col-md-4"><label class="form-label small" for="sla-ideal">Prazo recomendado (min)</label><input type="number" class="form-control" id="sla-ideal" min="1" max="1439" step="1" value="90"></div>
+                    <div class="col-md-4"><label class="form-label small" for="sla-maximo">Prazo máximo (min)</label><input type="number" class="form-control" id="sla-maximo" min="2" max="1440" step="1" value="120"></div>
+                    <div class="col-md-4"><label class="form-label small" for="sla-alerta">Avisar antes do prazo acabar (min)</label><input type="number" class="form-control" id="sla-alerta" min="1" max="1439" step="1" value="10"></div>
+                  </div>
+                  <p class="small text-muted mt-2 mb-2" id="sla-config-status" aria-live="polite">Aguardando configuração do Firebase…</p>
+                  <div class="text-end"><button type="button" class="btn btn-sm btn-custom-primary" id="sla-salvar" onclick="salvarConfigSLA()">Salvar prazos</button></div>
+                </div>
+              </section>
             </div>
             <div class="tab-pane fade" id="cfg-aparencia" role="tabpanel">
           <section class="config-section">
@@ -723,7 +749,11 @@
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="app.js?v=28"></script>
+  <script src="historico.js?v=4"></script>
+  <script src="almoco.js?v=1"></script>
+  <script src="sla.js?v=5.2"></script>
+  <script src="app.js?v=32"></script>
+  <script src="controle.js?v=5.2"></script>
 </body>
 
 </html>
