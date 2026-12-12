@@ -217,6 +217,60 @@
     .frota-comparativo{margin-top:20px;border:1px solid var(--border-color);border-radius:13px;background:var(--surface);padding:18px}.frota-legend{display:flex;gap:12px;flex-wrap:wrap;font-size:.73rem;color:var(--muted-color)}.frota-legend span{display:flex;gap:5px;align-items:center}.frota-legend i{height:9px;width:9px;border-radius:2px;background:var(--frota-fuel)}.frota-legend span+span i{background:var(--frota-maint)}.frota-bar-row{margin:12px 0}.frota-bar-label{display:flex;justify-content:space-between;gap:8px;font-size:.82rem;margin-bottom:5px}.frota-bar-track{display:flex;height:12px;background:var(--surface-2);border-radius:5px;overflow:hidden}.frota-bar-track span{height:100%;background:var(--frota-fuel)}.frota-bar-track span+span{background:var(--frota-maint)}.frota-footnote{padding-top:8px;font-size:.7rem!important}.frota-empty{grid-column:1/-1;padding:28px;text-align:center;color:var(--muted-color);border:1px dashed var(--border-color);border-radius:10px;font-size:.82rem}
     .grs-frota-modal .modal-content{background:var(--surface);color:var(--text-color);border:1px solid var(--border-color);border-radius:14px}.grs-frota-modal .modal-header,.grs-frota-modal .modal-footer{border-color:var(--border-color)}.grs-frota-modal .modal-title{font-weight:750}.grs-frota-modal .frota-tabs{display:flex;gap:5px;padding:4px;background:var(--surface-2);border-radius:9px;margin-bottom:15px;flex-wrap:wrap}.frota-tabs button{flex:1 1 auto;background:none;border:1px solid transparent;border-radius:7px;padding:8px;color:var(--muted-color);font-size:.8rem;font-weight:650}.frota-tabs button[aria-pressed="true"]{background:var(--surface);color:var(--frota-accent);border-color:var(--border-color)}.frota-detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.frota-detail-metric,.frota-record{padding:13px;border:1px solid var(--border-color);border-radius:9px;background:var(--surface)}.frota-detail-metric strong{font-size:1.08rem;overflow-wrap:anywhere}.frota-record{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:8px;overflow-wrap:anywhere}.frota-record strong{font-size:.9rem}.frota-record p{font-size:.76rem;color:var(--muted-color);margin:4px 0 0;white-space:pre-wrap}.frota-record .frota-record-right{text-align:right;flex-shrink:0}.frota-info{padding:10px 12px;background:var(--frota-tint);color:var(--frota-accent);border-radius:8px;font-size:.78rem;margin-bottom:14px}.grs-frota-modal .form-control,.grs-frota-modal .form-select{border-radius:8px}
     @media(max-width:1050px){.frota-grid{grid-template-columns:minmax(0,1fr)}}@media(max-width:600px){.grs-frota .frota-header{padding:14px}.frota-tools{width:100%}.frota-kpis{grid-template-columns:minmax(0,1fr);gap:8px}.frota-kpi{padding:12px}.frota-card{padding:12px}.frota-card-metrics strong{font-size:.8rem}.frota-comparativo{padding:13px}}
+
+    /* Configurações: aparência isolada da operação. */
+    #modalConfiguracoes{--cfg-accent:#76263d;--cfg-tint:#f8eef2;--cfg-button:#76263d;--cfg-hover:#5f1a30}
+    html[data-theme="dark"] #modalConfiguracoes{--cfg-accent:#efb2c6;--cfg-tint:#342031;--cfg-button:#9b3150;--cfg-hover:#b63b60}
+    #modalConfiguracoes .config-modal{--bs-modal-width:880px}
+    #modalConfiguracoes .modal-content{background:var(--surface);color:var(--text-color);border:1px solid var(--border-color);border-radius:16px;overflow:hidden;box-shadow:0 20px 65px rgba(0,0,0,.2)}
+    #modalConfiguracoes .config-modal-header{background:var(--surface);color:var(--text-color);padding:20px 24px;border-bottom:1px solid var(--border-color);gap:12px}
+    #modalConfiguracoes .config-header-icon{background:var(--cfg-button);color:#fff;width:46px;height:46px;flex:0 0 46px;border:0;border-radius:12px}
+    #modalConfiguracoes .config-header-icon svg{width:25px;height:25px}
+    #modalConfiguracoes .grs-config-kicker{font-size:.65rem;font-weight:750;letter-spacing:.12em;color:var(--cfg-accent);margin-bottom:2px}
+    #modalConfiguracoes .modal-title{font-size:1.35rem;letter-spacing:-.035em;line-height:1.2}
+    #modalConfiguracoes .config-header-subtitle{color:var(--muted-color);font-size:.78rem;margin-top:5px}
+    #modalConfiguracoes .config-modal-body{background:var(--surface-2);padding:18px 24px 24px;min-height:min(460px,50vh)}
+    #modalConfiguracoes .config-tabs{position:sticky;top:-18px;margin:-18px -24px 18px!important;padding:12px 24px;gap:5px;z-index:5;background:var(--surface);border-bottom:1px solid var(--border-color);overflow-x:auto;scrollbar-width:thin}
+    #modalConfiguracoes .config-tabs .nav-item{flex:1 0 auto}
+    #modalConfiguracoes .config-tabs .nav-link{display:flex;justify-content:center;align-items:center;gap:7px;width:100%;padding:10px 12px;color:var(--muted-color);border:1px solid transparent;border-radius:9px;font-size:.82rem;font-weight:650;white-space:nowrap}
+    #modalConfiguracoes .config-tabs .nav-link:hover{background:var(--surface-2);color:var(--text-color)}
+    #modalConfiguracoes .config-tabs .nav-link.active{background:var(--cfg-tint);color:var(--cfg-accent);border-color:var(--border-color);font-weight:750}
+    #modalConfiguracoes .config-section{background:var(--surface);border:1px solid var(--border-color);border-radius:12px;margin-bottom:12px;box-shadow:none;overflow:hidden}
+    #modalConfiguracoes .config-section-heading{background:var(--surface);padding:15px 16px;gap:11px;border-bottom:1px solid var(--border-color)}
+    #modalConfiguracoes .config-section-icon{display:grid;place-items:center;width:37px;height:37px;flex:0 0 37px;color:var(--cfg-accent);background:var(--cfg-tint);border-radius:9px;box-shadow:none}
+    #modalConfiguracoes .config-section-heading h6{font-size:.97rem;font-weight:750;color:var(--text-color);margin:0 0 3px}
+    #modalConfiguracoes .config-section-heading p{font-size:.76rem;line-height:1.4;color:var(--muted-color);margin:0}
+    #modalConfiguracoes .config-section-content{padding:16px}
+    #modalConfiguracoes .config-helper{font-size:.78rem;line-height:1.5;color:var(--muted-color)}
+    #modalConfiguracoes .motoboy-config-row{display:grid;grid-template-columns:32px minmax(94px,auto) minmax(0,1fr);gap:10px;align-items:center;padding:10px;background:var(--surface-2);border-radius:9px}
+    #modalConfiguracoes .motoboy-config-id{width:32px;height:32px;background:var(--cfg-tint);color:var(--cfg-accent);border-radius:8px;font-size:.85rem}
+    #modalConfiguracoes .motoboy-config-label{font-size:.84rem;font-weight:700}
+    #modalConfiguracoes .motoboy-config-help{font-size:.7rem}
+    #modalConfiguracoes .form-control,#modalConfiguracoes .form-select{min-height:39px;border-radius:8px;font-size:.85rem;min-width:0}
+    #modalConfiguracoes .form-label{color:var(--text-color);font-size:.78rem;font-weight:650;line-height:1.35}
+    #modalConfiguracoes .input-group .form-control{border-top-right-radius:0;border-bottom-right-radius:0}
+    #modalConfiguracoes .input-group .btn{border-top-left-radius:0;border-bottom-left-radius:0}
+    #modalConfiguracoes .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px;border-radius:8px;font-size:.8rem;font-weight:650;white-space:normal}
+    #modalConfiguracoes .btn svg{width:16px;height:16px;flex:0 0 16px}
+    #modalConfiguracoes .btn-custom-primary{background:var(--cfg-button);color:#fff;border:1px solid transparent}
+    #modalConfiguracoes .btn-custom-primary:hover:not(:disabled){background:var(--cfg-hover)}
+    #modalConfiguracoes #lista-vendedores-config{max-height:230px;scrollbar-width:thin}
+    #modalConfiguracoes #lista-vendedores-config .list-group-item{background:var(--surface-2);border:1px solid var(--border-color)!important;border-radius:8px;padding:8px 11px;font-size:.85rem}
+    #modalConfiguracoes .alert-info{background:var(--surface-2);color:var(--text-color);border:1px solid var(--border-color);border-radius:10px;line-height:1.55;font-size:.77rem}
+    #modalConfiguracoes .alert-info .fw-bold svg{vertical-align:-3px;color:var(--cfg-accent);margin-right:4px}
+    #modalConfiguracoes .alert-info li{margin-bottom:5px}
+    #modalConfiguracoes .alert-info code{color:var(--cfg-accent)}
+    #modalConfiguracoes .theme-setting{background:var(--surface-2);border-radius:10px;padding:14px}
+    #modalConfiguracoes .theme-setting-title{font-size:.9rem;font-weight:700}
+    #modalConfiguracoes .theme-switch input:checked+.theme-slider{background:var(--cfg-button)}
+    #modalConfiguracoes .theme-switch input:focus-visible+.theme-slider{outline:2px solid var(--cfg-accent);outline-offset:3px}
+    #modalConfiguracoes .form-check-input:checked{background-color:var(--cfg-button);border-color:var(--cfg-button)}
+    #modalConfiguracoes .form-check-label{font-size:.85rem}
+    #modalConfiguracoes .config-modal-footer{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 24px;background:var(--surface);border-top:1px solid var(--border-color)}
+    #modalConfiguracoes .grs-config-footer-hint{display:flex;align-items:center;gap:6px;font-size:.73rem;color:var(--muted-color);margin:0}
+    #modalConfiguracoes .grs-config-footer-hint svg{width:15px;height:15px;flex:0 0 15px}
+    #modalConfiguracoes :is(button,input,select):focus-visible{outline:2px solid var(--cfg-accent);outline-offset:2px}
+    @media(max-width:600px){#modalConfiguracoes .config-modal-header{padding:14px}#modalConfiguracoes .config-modal-body{padding:12px;min-height:0}#modalConfiguracoes .config-tabs{top:-12px;margin:-12px -12px 12px!important;padding:9px 12px;gap:4px}#modalConfiguracoes .config-tabs .nav-link{padding:8px 10px;font-size:.75rem}#modalConfiguracoes .config-section-heading,#modalConfiguracoes .config-section-content{padding:12px}#modalConfiguracoes .motoboy-config-row{grid-template-columns:30px minmax(0,1fr)}#modalConfiguracoes .motoboy-config-input{grid-column:1/-1}#modalConfiguracoes .config-modal-footer{padding:10px 12px}#modalConfiguracoes .grs-config-footer-hint{max-width:70%}}
   </style>
 </head>
 
@@ -505,44 +559,44 @@
     </div>
   </div>
 
-  <div class="modal fade" id="modalConfiguracoes" tabindex="-1">
-    <div class="modal-dialog modal-lg modal-dialog-scrollable config-modal">
+  <div class="modal fade" id="modalConfiguracoes" tabindex="-1" aria-labelledby="grs-config-title">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable modal-dialog-centered config-modal">
       <div class="modal-content">
-        <div class="modal-header config-modal-header text-white">
+        <div class="modal-header config-modal-header">
           <div class="d-flex align-items-center gap-3">
-            <div class="config-header-icon">⚙️</div>
+            <div class="config-header-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M4.9 4.9 7 7m10 10 2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/><circle cx="12" cy="12" r="7"/></svg></div>
             <div>
-              <h5 class="modal-title fw-bold mb-0">Configurações</h5>
+              <div class="grs-config-kicker">GRS / SISTEMA</div><h5 id="grs-config-title" class="modal-title fw-bold mb-0">Configurações</h5>
               <div class="config-header-subtitle">Personalize o funcionamento do sistema</div>
             </div>
           </div>
-          <button class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+          <button class="btn-close" type="button" aria-label="Fechar configurações" data-bs-dismiss="modal"></button>
         </div>
         <div class="modal-body config-modal-body">
           <ul class="nav nav-pills config-tabs flex-nowrap mb-3" id="config-tabs" role="tablist">
-            <li class="nav-item" role="presentation"><button class="nav-link active" data-bs-toggle="pill" data-bs-target="#cfg-equipe" type="button" role="tab">👥 Equipe</button></li>
-            <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#cfg-zonas" type="button" role="tab">🗺️ Zonas</button></li>
-            <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#cfg-dados" type="button" role="tab">📥 Dados</button></li>
-            <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#cfg-sla" type="button" role="tab">⏱️ Prazos</button></li>
-            <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#cfg-aparencia" type="button" role="tab">🎨 Aparência</button></li>
+            <li class="nav-item" role="presentation"><button class="nav-link active" data-bs-toggle="pill" data-bs-target="#cfg-equipe" type="button" role="tab"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/><circle cx="9" cy="7" r="4"/></svg><span>Equipe</span></button></li>
+            <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#cfg-zonas" type="button" role="tab"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15"/></svg><span>Zonas</span></button></li>
+            <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#cfg-dados" type="button" role="tab"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/></svg><span>Dados</span></button></li>
+            <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#cfg-sla" type="button" role="tab"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Prazos</span></button></li>
+            <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#cfg-aparencia" type="button" role="tab"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.9 13.4A9 9 0 0 1 10.6 3.1a9 9 0 1 0 10.3 10.3Z"/></svg><span>Aparência</span></button></li>
           </ul>
           <div class="tab-content">
             <div class="tab-pane fade show active" id="cfg-equipe" role="tabpanel">
           <section class="config-section">
-            <div class="config-section-heading"><span class="config-section-icon">🛵</span><div><h6>Entregadores</h6><p>Atualize os nomes exibidos no sistema.</p></div></div>
+            <div class="config-section-heading"><span class="config-section-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path d="M15 6h2l3 5h-5l-3 6H9l-3-6h7m-6-4h4"/></svg></span><div><h6>Entregadores</h6><p>Atualize os nomes exibidos no sistema.</p></div></div>
             <div class="config-section-content">
               <p class="config-helper">As posições internas continuam as mesmas, então o histórico das entregas permanece preservado.</p>
               <div id="lista-motoboys-config" class="vstack gap-2"></div>
-              <div class="d-flex justify-content-end mt-3"><button class="btn btn-sm btn-custom-primary fw-bold px-3" onclick="salvarNomesMotoboys()">💾 Salvar nomes</button></div>
+              <div class="d-flex justify-content-end mt-3"><button class="btn btn-sm btn-custom-primary fw-bold px-3" onclick="salvarNomesMotoboys()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h12l4 4v14H3V3zM7 3v6h10V3M7 21v-8h10v8"/></svg><span>Salvar nomes</span></button></div>
             </div>
           </section>
 
           <section class="config-section">
-            <div class="config-section-heading"><span class="config-section-icon">👥</span><div><h6>Vendedores</h6><p>Gerencie os nomes disponíveis nos lançamentos.</p></div></div>
+            <div class="config-section-heading"><span class="config-section-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/><circle cx="9" cy="7" r="4"/></svg></span><div><h6>Vendedores</h6><p>Gerencie os nomes disponíveis nos lançamentos.</p></div></div>
             <div class="config-section-content">
               <div class="input-group mb-3">
-                <input type="text" id="novo-vendedor-input" class="form-control" placeholder="Nome do vendedor" oninput="capitalizarInput(this)">
-                <button class="btn btn-custom-primary" onclick="adicionarVendedor()">Adicionar</button>
+                <input type="text" id="novo-vendedor-input" aria-label="Nome do vendedor" class="form-control" placeholder="Nome do vendedor" oninput="capitalizarInput(this)">
+                <button class="btn btn-custom-primary" onclick="adicionarVendedor()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Adicionar</span></button>
               </div>
               <ul class="list-group" id="lista-vendedores-config"></ul>
             </div>
@@ -550,20 +604,20 @@
             </div>
             <div class="tab-pane fade" id="cfg-zonas" role="tabpanel">
           <section class="config-section">
-            <div class="config-section-heading"><span class="config-section-icon">🗺️</span><div><h6>Zonas de entrega (KML)</h6><p>Define a área de cada motoboy no mapa e na atribuição automática.</p></div></div>
+            <div class="config-section-heading"><span class="config-section-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15"/></svg></span><div><h6>Zonas de entrega (KML)</h6><p>Define a área de cada motoboy no mapa e na atribuição automática.</p></div></div>
             <div class="config-section-content">
-              <div class="theme-setting d-block mb-3" id="info-zonas-ativas"></div>
+              <div class="grs-config-note theme-setting d-block mb-3" id="info-zonas-ativas"></div>
 
-              <label class="form-label small fw-bold mb-1">Importar novo arquivo KML</label>
+              <label class="form-label small fw-bold mb-1" for="arquivo-kml-zonas">Importar novo arquivo KML</label>
               <input type="file" id="arquivo-kml-zonas" class="form-control form-control-sm mb-2" accept=".kml">
-              <div class="d-flex gap-2">
-                <button class="btn btn-sm btn-custom-primary fw-bold flex-grow-1" onclick="importarKMLZonas()">📤 Importar e substituir zonas</button>
-                <button class="btn btn-sm btn-outline-secondary" onclick="restaurarZonasPadrao()" title="Voltar às zonas originais do sistema">↩️ Restaurar originais</button>
+              <div class="d-flex gap-2 flex-wrap">
+                <button class="btn btn-sm btn-custom-primary fw-bold flex-grow-1" onclick="importarKMLZonas()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 16v5h16v-5"/></svg><span>Importar e substituir zonas</span></button>
+                <button class="btn btn-sm btn-outline-secondary" onclick="restaurarZonasPadrao()" title="Voltar às zonas originais do sistema"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11h11a6 6 0 0 1 0 12M3 11l5-5m-5 5 5 5" transform="translate(0 -2)"/></svg><span>Restaurar originais</span></button>
               </div>
               <div id="status-kml-zonas" class="form-text mt-2 fw-bold"></div>
 
               <div class="alert alert-info small mt-3 mb-0">
-                <div class="fw-bold mb-1">📋 Regras do arquivo (para não quebrar nada)</div>
+                <div class="fw-bold mb-1"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg> Regras do arquivo KML</div>
                 <ol class="mb-2 ps-3">
                   <li><b>Formato .KML</b>, não KMZ. No My Maps: menu <b>⋮</b> do mapa → <i>Exportar para KML/KMZ</i> → marque a opção de exportar como <b>.KML</b> em vez de .KMZ.</li>
                   <li>Cada zona precisa ser um <b>polígono</b> (área fechada desenhada no mapa). Pinos e linhas são ignorados.</li>
@@ -580,17 +634,17 @@
           </section>
 
           <section class="config-section">
-            <div class="config-section-heading"><span class="config-section-icon">🧭</span><div><h6>Fundo do mapa</h6><p>Imagem de ruas exibida atrás das zonas.</p></div></div>
+            <div class="config-section-heading"><span class="config-section-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m16 8-2 6-6 2 2-6z"/></svg></span><div><h6>Fundo do mapa</h6><p>Imagem de ruas exibida atrás das zonas.</p></div></div>
             <div class="config-section-content">
-              <label class="form-label small fw-bold mb-1">Provedor</label>
+              <label class="form-label small fw-bold mb-1" for="config-mapa-provedor">Provedor</label>
               <select id="config-mapa-provedor" class="form-select form-select-sm mb-2">
                 <option value="esri">Esri (sem chave) — padrão</option>
                 <option value="maptiler">MapTiler (chave gratuita)</option>
                 <option value="geoapify">Geoapify (chave gratuita)</option>
               </select>
-              <label class="form-label small fw-bold mb-1">Chave de API <span class="text-muted fw-normal">(só para MapTiler/Geoapify)</span></label>
+              <label class="form-label small fw-bold mb-1" for="config-mapa-chave">Chave de API <span class="text-muted fw-normal">(só para MapTiler/Geoapify)</span></label>
               <input type="text" id="config-mapa-chave" class="form-control form-control-sm mb-2" placeholder="Cole a chave aqui" autocomplete="off">
-              <button class="btn btn-sm btn-custom-primary fw-bold w-100" onclick="salvarFundoMapa()">💾 Salvar fundo do mapa</button>
+              <button class="btn btn-sm btn-custom-primary fw-bold w-100" onclick="salvarFundoMapa()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h12l4 4v14H3V3zM7 3v6h10V3M7 21v-8h10v8"/></svg><span>Salvar fundo do mapa</span></button>
               <div id="status-fundo-mapa" class="form-text mt-2 fw-bold"></div>
               <div class="form-text small">Se o fundo do mapa ficar cinza ou com aviso de chave, troque de provedor. Crie a chave gratuita em maptiler.com ou geoapify.com e, de preferência, restrinja a chave ao domínio do sistema no painel deles. A chave fica salva só neste navegador.</div>
             </div>
@@ -598,17 +652,18 @@
             </div>
             <div class="tab-pane fade" id="cfg-dados" role="tabpanel">
           <section class="config-section">
-            <div class="config-section-heading"><span class="config-section-icon">📥</span><div><h6>Importar entregas</h6><p>Adicione entregas a partir de uma planilha Excel.</p></div></div>
+            <div class="config-section-heading"><span class="config-section-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/></svg></span><div><h6>Importar entregas</h6><p>Adicione entregas a partir de uma planilha Excel.</p></div></div>
             <div class="config-section-content">
+              <label class="form-label small fw-bold" for="arquivo-excel-import">Arquivo Excel</label>
               <input type="file" id="arquivo-excel-import" class="form-control form-control-sm mb-2" accept=".xlsx,.xls">
-              <button class="btn btn-sm btn-success w-100 fw-bold" onclick="processarImportacaoExcel()">🚀 Processar importação</button>
+              <button class="btn btn-sm btn-custom-primary w-100 fw-bold" onclick="processarImportacaoExcel()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 16v5h16v-5"/></svg><span>Processar importação</span></button>
               <div id="status-importacao" class="form-text mt-2 fw-bold"></div>
             </div>
           </section>
             </div>
             <div class="tab-pane fade" id="cfg-sla" role="tabpanel">
               <section class="config-section">
-                <div class="config-section-heading"><span class="config-section-icon">⏱️</span><div><h6>Prazo das entregas</h6><p>Prazo contado automaticamente a partir do cadastro.</p></div></div>
+                <div class="config-section-heading"><span class="config-section-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><div><h6>Prazo das entregas</h6><p>Prazo contado automaticamente a partir do cadastro.</p></div></div>
                 <div class="config-section-content">
                   <div class="form-check form-switch mb-3"><input type="checkbox" class="form-check-input" id="sla-ativo" checked><label class="form-check-label" for="sla-ativo">Acompanhar o prazo das novas entregas</label></div>
                   <div class="row g-2">
@@ -617,24 +672,24 @@
                     <div class="col-md-4"><label class="form-label small" for="sla-alerta">Avisar antes do prazo acabar (min)</label><input type="number" class="form-control" id="sla-alerta" min="1" max="1439" step="1" value="10"></div>
                   </div>
                   <p class="small text-muted mt-2 mb-2" id="sla-config-status" aria-live="polite">Aguardando configuração do Firebase…</p>
-                  <div class="text-end"><button type="button" class="btn btn-sm btn-custom-primary" id="sla-salvar" onclick="salvarConfigSLA()">Salvar prazos</button></div>
+                  <div class="text-end"><button type="button" class="btn btn-sm btn-custom-primary" id="sla-salvar" onclick="salvarConfigSLA()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h12l4 4v14H3V3zM7 3v6h10V3M7 21v-8h10v8"/></svg><span>Salvar prazos</span></button></div>
                 </div>
               </section>
             </div>
             <div class="tab-pane fade" id="cfg-aparencia" role="tabpanel">
           <section class="config-section">
-            <div class="config-section-heading"><span class="config-section-icon">🎨</span><div><h6>Aparência</h6><p>Defina como o sistema será exibido.</p></div></div>
+            <div class="config-section-heading"><span class="config-section-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.9 13.4A9 9 0 0 1 10.6 3.1a9 9 0 1 0 10.3 10.3Z"/></svg></span><div><h6>Aparência</h6><p>Defina como o sistema será exibido.</p></div></div>
             <div class="config-section-content">
               <div class="theme-setting">
-                <div><div class="theme-setting-title">🌙 Tema escuro</div><div class="theme-setting-description">Salvo neste navegador.</div></div>
-                <label class="theme-switch"><input type="checkbox" id="themeToggle"><span class="theme-slider"></span></label>
+                <div><div class="theme-setting-title">Tema escuro</div><div class="theme-setting-description">Salvo neste navegador.</div></div>
+                <label class="theme-switch"><input type="checkbox" id="themeToggle" aria-label="Tema escuro"><span class="theme-slider"></span></label>
               </div>
             </div>
           </section>
             </div>
           </div>
         </div>
-        <div class="modal-footer config-modal-footer"><button class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button></div>
+        <div class="modal-footer config-modal-footer"><span class="grs-config-footer-hint"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg> As alterações são salvas em cada seção.</span><button class="btn btn-secondary" type="button" data-bs-dismiss="modal">Fechar</button></div>
       </div>
     </div>
   </div>
