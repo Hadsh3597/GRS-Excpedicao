@@ -8,11 +8,27 @@
  const ordenar=(a,b)=>ordem(b)-ordem(a);
  const dataISO=n=>ts(n)?new Date(n-10800000).toISOString().slice(0,10):'';
  const hora=n=>ts(n)?new Date(n).toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit'}):'';
- const dataOperacao=(e,fallback='')=>dataISO(e.timestamp_reenvio)||fallback||e.data_lancamento||'';
+ const dataOperacao=(e,fallback='')=>e.data_retomada||dataISO(e.timestamp_reenvio)||fallback||e.data_lancamento||'';
+ // Compatibilidade com retornos antigos: só inferir pendência quando o último
+ // movimento da tentativa foi um retorno/correção para pendente.
+ function retornoPendente(e){
+   if(e?.status!=='Pendente')return false;
+   if(e.retorno_pendente)return true;
+   if(e.retorno_pendente===false)return false;
+   const ev=eventos(e).filter(v=>tentativa(v)===tentativa(e));
+   const ultimo=[...ev].reverse().find(v=>['retorno_viagem','despacho','correcao','reenvio','viagem_cancelada','viagem_saida_atualizada','entregue','nao_entregue'].includes(v.tipo));
+   return (ultimo?.tipo==='correcao'&&ultimo.novo==='Pendente'&&!ev.some(v=>v.tipo==='viagem_cancelada'&&v.timestamp===ultimo.timestamp))||(ultimo?.tipo==='retorno_viagem'&&ev.some(v=>v.tipo==='correcao'&&v.novo==='Pendente'));
+ }
+ function retornada(e){return retornoPendente(e)||(e?.status==='Não Entregue'&&!e.retorno_resolvido);}
+ function retornoOrdem(e){return ts(e.retorno_pendente)||ts(e.retorno_falha)||ts(e.timestamp_conclusao)||ts([...eventos(e)].reverse().find(v=>v.tipo==='retorno_viagem')?.timestamp)||ordem(e);}
+ function ordenarOperacao(a,b){return Number(retornada(b))-Number(retornada(a))||(retornada(a)&&retornada(b)?retornoOrdem(b)-retornoOrdem(a):ordenar(a,b));}
+ function visivelNaData(e,data,hoje,original){return !data||dataOperacao(e,original)===data||(data===hoje&&(retornoPendente(e)||(e.status==='Não Entregue'&&!!e.retorno_falha&&!e.retorno_resolvido)));}
+
  // A data da tentativa atual é determinante; dados ausentes ou inválidos não
  // são encerrados. Uma correção manual posterior é respeitada nesta tentativa.
  function dataTentativaEncerramento(e){
    if(!e)return '';
+   if(/^\d{4}-\d{2}-\d{2}$/.test(e.data_retomada||''))return e.data_retomada;
    if(ts(e.timestamp_reenvio))return dataISO(e.timestamp_reenvio);
    if(tentativa(e)>1||e.timestamp_reenvio)return '';
    let d=String(e.data_lancamento||e.dataLancamento||e.data||'').trim();
@@ -25,7 +41,7 @@
  }
  function podeEncerrarAutomaticamente(e,agora){
    if(!e||!['Pendente','Na Rota'].includes(e.status)||!ts(agora))return false;
-   if(Number(e.encerramento_automatico?.tentativa)===tentativa(e))return false;
+   if(retornoPendente(e)||Number(e.encerramento_automatico?.tentativa)===tentativa(e))return false;
    const inicio=ts(e.timestamp_reenvio)||ts(e.timestamp_entrada);
    if(inicio&&inicio>agora)return false;
    // Se o cadastro tem um timestamp de hoje, não confiar numa data divergente antiga.
@@ -99,20 +115,22 @@
    const limparFim=()=>{d.hora_conclusao='';delete d.timestamp_conclusao;delete d.confirmacao_no_retorno;d.motivo_nao_entrega='';};
    const limparRota=()=>{d.hora_na_rota='';delete d.timestamp_rota;};
    if(acao==='despacho'&&atual.status==='Pendente'){
+     if(retornoPendente(atual))d.data_retomada=dataISO(agora);delete d.viagem_atual_id;delete d.retorno_pendente;delete d.retorno_falha;delete d.retorno_resolvido;
      d.status='Na Rota';d.hora_na_rota=hora(agora);d.timestamp_rota=stamp;add('despacho',{...motorista(d.motoboy),...(opts.viagem?{viagem_id:opts.viagem.id,numero_saida:opts.viagem.numero}: {})});
    }else if((acao==='entregue'||acao==='nao_entregue')&&atual.status==='Na Rota'){
      if(acao==='nao_entregue'&&!String(opts.motivo||'').trim())return;
+     delete d.retorno_pendente;delete d.retorno_resolvido;if(acao==='nao_entregue')d.retorno_falha=stamp;else delete d.retorno_falha;
      d.status=acao==='entregue'?'Entregue':'Não Entregue';d.hora_conclusao=hora(agora);d.timestamp_conclusao=stamp;if(opts.retorno)d.confirmacao_no_retorno=true;else delete d.confirmacao_no_retorno;d.motivo_nao_entrega=acao==='nao_entregue'?String(opts.motivo).trim():'';add(acao,{...motorista(d.motoboy),...(d.motivo_nao_entrega?{motivo:d.motivo_nao_entrega}:{}),...(opts.retorno?{confirmacao_retorno:true,viagem_id:opts.retorno.id,numero_saida:opts.retorno.numero}: {})});
-   }else if(acao==='encerramento_automatico'&&podeEncerrarAutomaticamente(atual,agora)){
+   }else if(acao==='encerramento_automatico'&&String(atual.viagem_atual_id||'')===String(esperado.viagem_atual_id||'')&&podeEncerrarAutomaticamente(atual,agora)){
      const observacao='Marcada como entregue automaticamente por ser de um dia anterior. Entrega não confirmada.';
-     d.status='Entregue';limparFim();
+     d.status='Entregue';limparFim();delete d.viagem_atual_id;
      d.encerramento_automatico={tentativa:n,timestamp:stamp,data_operacao:dataTentativaEncerramento(atual)};
      if(importada(atual))d.importada_excel=true;
      const obs=String(atual.observacoes||'');
      d.observacoes=obs.includes(observacao)?obs:[obs,observacao].filter(Boolean).join('\n');
      add('entregue',{...motorista(d.motoboy),automatico:true,observacao,anterior:atual.status});
    }else if(acao==='voltar'&&atual.status!=='Pendente'){
-     d.status=terminal(atual)?'Na Rota':'Pendente';limparFim();if(d.status==='Pendente'){limparRota();delete d.viagem_atual_id;}add('correcao',{anterior:atual.status,novo:d.status});
+     d.status=terminal(atual)?'Na Rota':'Pendente';limparFim();delete d.retorno_falha;delete d.retorno_resolvido;if(d.status==='Pendente'){limparRota();delete d.viagem_atual_id;if(!opts.cancelamento)d.retorno_pendente=stamp;}add('correcao',{anterior:atual.status,novo:d.status});
    }else if(acao==='troca'&&atual.status!=='Entregue'&&String(opts.motoboy)!==String(atual.motoboy)){
      if(!['1','2','3','4'].includes(String(opts.motoboy)))return;
      d.motoboy=String(opts.motoboy);delete d.viagem_atual_id;add('troca',{anterior:String(atual.motoboy),nome_anterior:String(nomes[String(atual.motoboy)]||''),...motorista(d.motoboy)});
@@ -126,9 +144,11 @@
      if(importada(atual))d.importada_excel=true;
      for(const [k,v] of Object.entries(cambios))d[k]=v.novo;
      add('edicao',{alteracoes:cambios});
+   }else if(acao==='resolver_retorno'&&atual.status==='Não Entregue'&&!atual.retorno_resolvido){
+     d.retorno_resolvido=stamp;add('retorno_resolvido');
    }else if(acao==='reenvio'&&atual.status==='Não Entregue'){
      if(!['1','2','3','4'].includes(String(opts.motoboy)))return;
-     delete d.viagem_atual_id;d.tentativa=n+1;d.timestamp_reenvio=stamp;d.hora_reenvio=hora(agora);d.status='Pendente';d.motoboy=String(opts.motoboy);limparRota();limparFim();
+     delete d.viagem_atual_id;delete d.retorno_pendente;delete d.retorno_falha;delete d.retorno_resolvido;delete d.data_retomada;d.tentativa=n+1;d.timestamp_reenvio=stamp;d.hora_reenvio=hora(agora);d.status='Pendente';d.motoboy=String(opts.motoboy);limparRota();limparFim();
      add('reenvio',motorista(d.motoboy),n+1);
      if(String(atual.motoboy)!==d.motoboy)add('troca',{anterior:String(atual.motoboy),nome_anterior:String(nomes[String(atual.motoboy)]||''),...motorista(d.motoboy)},n+1);
      if(atual.conferida||atual.status_conferencia==='Conferida'){d.conferida=false;d.status_conferencia='Em Aberto';add('estorno',{motivo:'Nova tentativa de entrega'},n+1);}
@@ -137,5 +157,5 @@
    d.historico=registrar(atual,key,stamp,l);return d;
  }
  function anotar(e,key,stamp,evento){return {...e,historico:registrar(e,key,stamp,[{...evento,tentativa:tentativa(e)}]),...(!e.historico||!Object.keys(e.historico).length?{historico_parcial:true}:{})};}
- root.GRSHistorico={podeEncerrarAutomaticamente,anotar,tentativa,ordenar,dataOperacao,hora,inicioOriginal,eventos,novo,mudar,prepararEdicao,camposEdicao,conferida};
+ root.GRSHistorico={retornoPendente,retornada,retornoOrdem,ordenarOperacao,visivelNaData,podeEncerrarAutomaticamente,anotar,tentativa,ordenar,dataOperacao,hora,inicioOriginal,eventos,novo,mudar,prepararEdicao,camposEdicao,conferida};
 })(typeof window!=='undefined'?window:globalThis);

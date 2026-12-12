@@ -411,16 +411,20 @@ window.salvarEntrega = async function(event) {
 };
 
 function dataOperacaoEntrega(e) { return GRSHistorico.dataOperacao(e,obterDataEntregaISO(e)); }
+function entregaVisivelNaData(e,data){return GRSHistorico.visivelNaData(e,data,GRSViagensModelo.dia(GRSSLA.agora()),obterDataEntregaISO(e));}
 const entregasEmAtualizacao = new Set();
 // Encerramento administrativo de dias anteriores. Nunca inventa a hora real
-// da entrega, não confere a nota e não encerra uma viagem automaticamente.
-let encerrandoAntigas=false;
+// da entrega, não confere a nota. Viagens antigas são fechadas separadamente.
+let encerrandoAntigas=false, diaOperacionalAtual=null;
 async function encerrarEntregasAntigas(){
   if(encerrandoAntigas||!relogioSincronizado||!leituraEntregasValida||!GRSControle.conectado())return;
   encerrandoAntigas=true;
   try{
-    const agora=GRSSLA.agora();
-    const antigas=window.entregasGlobais.filter(e=>e.firebaseKey&&!entregasEmAtualizacao.has(e.firebaseKey)&&GRSHistorico.podeEncerrarAutomaticamente(e,agora)).slice(0,25);
+    const agora=GRSSLA.agora(),dia=GRSViagensModelo.dia(agora);
+    if(diaOperacionalAtual&&diaOperacionalAtual!==dia){for(const id of ['filtro-data-admin','filtro-data-motoboy','filtro-data-conferencia']){const el=elemento(id);if(el?.value===diaOperacionalAtual)el.value=dia;}renderizarListas();}
+    diaOperacionalAtual=dia;
+    await GRSViagens.encerrarAntigas();
+    const antigas=window.entregasGlobais.filter(e=>e.firebaseKey&&!entregasEmAtualizacao.has(e.firebaseKey)&&!GRSViagens.bloqueiaEncerramento(e)&&GRSHistorico.podeEncerrarAutomaticamente(e,agora)).slice(0,25);
     let total=0;
     for(const e of antigas){
       if(!GRSControle.conectado()||!leituraEntregasValida)break;
@@ -468,11 +472,12 @@ window.abrirReenvioEntrega = function(id) {
   const btn=m.querySelector('#grs-reenvio-confirmar');btn.onclick=async()=>{
     const destino=m.querySelector('#grs-reenvio-motoboy').value;btn.disabled=true;
     try { if(await atualizarEntrega(id,"reenvio",{motoboy:destino},e)){
-      instancia.hide();const p=new URLSearchParams(location.search);if(p.get('m')){history.pushState({},'',`index.html?m=${encodeURIComponent(destino)}`);elemento('filtro-data-motoboy').value=hojeISO();}else{elemento('filtro-data-admin').value=hojeISO();}renderizarListas();exibirToastConfirmacao('✅ Entrega reenviada! Nova tentativa iniciada.');
+      instancia.hide();const p=new URLSearchParams(location.search);if(p.get('m')){history.pushState({},'',`index.html?m=${encodeURIComponent(destino)}`);elemento('filtro-data-motoboy').value=hojeISO();}else{elemento('filtro-data-admin').value=hojeISO();elemento('controle-filtro-status').value='';elemento('controle-busca').value='';elemento('controle-filtro-motoboy').value='';}elemento('motoboy-filtro-status').value='';elemento('motoboy-busca').value='';renderizarListas();exibirToastConfirmacao('✅ Entrega reenviada! Nova tentativa iniciada.');
     }}finally{btn.disabled=false;}
   };
 };
 
+window.resolverRetorno=async function(id){const e=encontrarEntregaPorId(id);if(!e||e.status!=='Não Entregue')return;if(await GRSControle.perguntar('Não reenviar entrega',`Retirar a DAV #${e.dav} da fila de retornadas? O status Não Entregue e o histórico serão mantidos.`)&&await atualizarEntrega(id,'resolver_retorno',{},e))exibirToastConfirmacao('Retorno resolvido.');};
 window.removerEntrega = async function(id) {
   const e = encontrarEntregaPorId(id);
   if (!e?.firebaseKey || !await GRSControle.perguntar("Excluir entrega",`Excluir definitivamente a DAV #${e.dav}? Seu histórico também será apagado.`,"excluir")) return;
@@ -548,10 +553,11 @@ function criarCardEntrega(entrega, permitirTroca, painelAdmin) {
       `<button onclick='marcarComoEntregue(${idJS})' class="btn btn-sm btn-success">✅ Entregue</button>
        <button onclick='marcarComoNaoEntregue(${idJS})' class="btn btn-sm btn-danger">❌ Não entregue</button>`;
   }
-  if (!painelAdmin && entrega.status === "Não Entregue") acao = `<button onclick='abrirReenvioEntrega(${idJS})' class="btn btn-sm btn-custom-primary">🔄 Reenviar</button>`;
+  if (entrega.status === "Não Entregue") acao = `<button onclick='abrirReenvioEntrega(${idJS})' class="btn btn-sm btn-custom-primary">🔄 Reenviar</button>`;
+  const resolver = entrega.status==='Não Entregue'&&!entrega.retorno_resolvido ? `<button type="button" class="btn btn-sm btn-outline-secondary" onclick='resolverRetorno(${idJS})'>Não reenviar</button>` : '';
   const voltar = entrega.status !== "Pendente" ? `<button onclick='voltarStatusEntrega(${idJS})' class="btn btn-sm btn-outline-warning">↩️ Voltar</button>` : "";
 
-  if(painelAdmin) return GRSControle.criarCard(entrega,{idJS,motoboy,seletor,acao,voltar});
+  if(painelAdmin) return GRSControle.criarCard(entrega,{idJS,motoboy,seletor,acao,voltar,resolver});
   const pausa=GRSAlmoco.pausada(entrega),classes={"Pendente":"pendente","Na Rota":"rota","Entregue":"entregue","Não Entregue":"falha"};
   card.className='card controle-entrega grs-motoboy-card';
   card.style.setProperty('--driver-color',motoboy.cor);
@@ -559,8 +565,8 @@ function criarCardEntrega(entrega, permitirTroca, painelAdmin) {
   card.innerHTML=`<div class="controle-card-body">
     <div class="controle-card-top"><div class="controle-card-ident"><span class="controle-dav">#${t(entrega.dav)} · ${t(entrega.hora_reenvio||entrega.hora_entrada)}</span>${GRSHistorico.tentativa(entrega)>1?`<span class="controle-tentativa">${GRSHistorico.tentativa(entrega)}ª tentativa</span>`:''}</div><span class="controle-status status-${pausa?'almoco':classes[entrega.status]||'outro'}">${pausa?'Entregador em almoço':t(entrega.status)}</span></div>
     <div class="controle-card-main"><div class="controle-cliente"><strong>${t(entrega.cliente)}</strong><div class="controle-endereco">${t(entrega.endereco)}<button type="button" class="btn-copiar-entrega" onclick='copiarDadosEntrega(${idJS},this)' title="Copiar cliente, endereço e vendedor" aria-label="Copiar dados">${ICONE_COPIAR}</button></div><small class="grs-motoboy-vendedor">Vendedor: ${t(entrega.vendedor)}</small></div><div class="controle-card-preco"><strong class="controle-card-money">${formatarMoeda(entrega.valor)}</strong><div class="controle-card-pay">${t(entrega.pagamento)}</div></div></div>
-    ${entrega.observacoes?`<div class="controle-card-obs"><b>Obs.</b> ${t(entrega.observacoes)}</div>`:''}${entrega.status==='Não Entregue'?`<div class="controle-card-obs falha"><b>Motivo:</b> ${t(entrega.motivo_nao_entrega)}</div>`:''}
-    <div class="controle-card-footer"><div class="controle-horas grs-motoboy-horas"><span>Cadastro ${t(entrega.hora_reenvio||entrega.hora_entrada)}</span><span>Saída ${t(entrega.hora_na_rota)}</span><span>Conclusão ${t(entrega.hora_conclusao)}</span></div><div class="controle-card-actions">${acao}<button type="button" class="btn btn-sm btn-outline-secondary controle-detalhes">Detalhes</button><div class="dropdown"><button type="button" class="btn btn-sm btn-outline-secondary controle-mais" data-bs-toggle="dropdown" aria-label="Mais ações">⋯</button><div class="dropdown-menu dropdown-menu-end controle-card-menu">${voltar?`<div>${voltar}</div>`:''}<div><button type="button" onclick='removerEntrega(${idJS})' class="btn btn-sm btn-outline-danger">Excluir entrega</button></div></div></div></div></div>
+    ${GRSHistorico.retornoPendente(entrega)?'<div class="controle-card-obs falha"><b>Retornou à farmácia · aguardando nova saída</b></div>':''}${entrega.observacoes?`<div class="controle-card-obs"><b>Obs.</b> ${t(entrega.observacoes)}</div>`:''}${entrega.status==='Não Entregue'?`<div class="controle-card-obs falha"><b>Motivo:</b> ${t(entrega.motivo_nao_entrega)}</div>`:''}
+    <div class="controle-card-footer"><div class="controle-horas grs-motoboy-horas"><span>Cadastro ${t(entrega.hora_reenvio||entrega.hora_entrada)}</span><span>Saída ${t(entrega.hora_na_rota)}</span><span>Conclusão ${t(entrega.hora_conclusao)}</span></div><div class="controle-card-actions">${acao}<button type="button" class="btn btn-sm btn-outline-secondary controle-detalhes">Detalhes</button><div class="dropdown"><button type="button" class="btn btn-sm btn-outline-secondary controle-mais" data-bs-toggle="dropdown" aria-label="Mais ações">⋯</button><div class="dropdown-menu dropdown-menu-end controle-card-menu">${voltar?`<div>${voltar}</div>`:''}${resolver?`<div>${resolver}</div>`:''}<div><button type="button" onclick='removerEntrega(${idJS})' class="btn btn-sm btn-outline-danger">Excluir entrega</button></div></div></div></div></div>
   </div>`;
   card.querySelector('.controle-detalhes').onclick=()=>abrirDetalhesEntrega(entrega);
   GRSSLA.tornarClicavel(card,()=>abrirDetalhesEntrega(entrega));
@@ -572,7 +578,7 @@ function renderizarListaAdmin() { GRSControle.renderizar(); }
 let motoboyFiltroAtual=null;
 function filtrarEntregasMotoboy(id){
   const data=valorElemento('filtro-data-motoboy'),status=valorElemento('motoboy-filtro-status'),q=normalizarTexto(valorElemento('motoboy-busca')).replace(/^#/,'');
-  return window.entregasGlobais.filter(e=>String(e.motoboy)===String(id)&&(!data||dataOperacaoEntrega(e)===data)&&(!status||e.status===status)&&(!q||[e.dav,e.cliente,e.endereco,e.vendedor].some(v=>normalizarTexto(v).includes(q))));
+  return window.entregasGlobais.filter(e=>String(e.motoboy)===String(id)&&entregaVisivelNaData(e,data)&&(!status||(status==='Retornadas'?GRSHistorico.retornada(e):e.status===status))&&(!q||[e.dav,e.cliente,e.endereco,e.vendedor].some(v=>normalizarTexto(v).includes(q)))).sort(GRSHistorico.ordenarOperacao);
 }
 function renderizarListaMotoboy(id) {
   const c=elemento('lista-motoboy'),busca=elemento('motoboy-busca'),status=elemento('motoboy-filtro-status');
@@ -581,7 +587,7 @@ function renderizarListaMotoboy(id) {
   atualizarAlmocoUI();
   GRSViagens.renderizar();
   const lista=filtrarEntregasMotoboy(id);
-  const total=window.entregasGlobais.filter(e=>String(e.motoboy)===String(id)&&(!valorElemento('filtro-data-motoboy')||dataOperacaoEntrega(e)===valorElemento('filtro-data-motoboy'))).length;
+  const total=window.entregasGlobais.filter(e=>String(e.motoboy)===String(id)&&entregaVisivelNaData(e,valorElemento('filtro-data-motoboy'))).length;
   elemento('motoboy-resultados').textContent=carregouEntregas?`${lista.length} de ${total} entrega(s)`:'Carregando entregas…';
   c.replaceChildren();
   if(!lista.length){c.innerHTML='<div class="grs-motoboy-vazio text-center text-muted py-5">Nenhuma entrega encontrada.</div>';return;}
@@ -2050,7 +2056,7 @@ document.addEventListener("keydown",e=>{
 document.addEventListener("click",e=>{if(!e.target.closest(".position-relative"))fecharAutocompleteVendedor();});
 
 document.addEventListener("DOMContentLoaded", () => {
-  const hoje = hojeISO();
+  const hoje = hojeISO();diaOperacionalAtual=hoje;
   if (elemento("filtro-data-admin")) elemento("filtro-data-admin").value = hoje;
   if (elemento("filtro-data-motoboy")) elemento("filtro-data-motoboy").value = hoje;
   if (elemento("filtro-data-conferencia")) elemento("filtro-data-conferencia").value = hoje;

@@ -17,7 +17,7 @@
   }
   function leituraOK(){recebeu=true;erro=null;conexaoUI();}
   function erroLeitura(e){erro=e||true;conexaoUI();}
-  function baseDia(){const d=$('filtro-data-admin').value;return window.entregasGlobais.filter(e=>!d||dataOperacaoEntrega(e)===d);}
+  function baseDia(){const d=$('filtro-data-admin').value;return window.entregasGlobais.filter(e=>entregaVisivelNaData(e,d));}
   // Tempo de espera real da tentativa atual, independente do prazo de entrega.
   const FILTRO_ESPERA='Espera30', LIMITE_ESPERA=30*60*1000;
   function inicioEspera(e){
@@ -31,12 +31,14 @@
     return Number.isFinite(inicio)&&inicio>0&&now-inicio>LIMITE_ESPERA;
   }
   function correspondeStatus(e,status,now){
-    return !status||(status===FILTRO_ESPERA?esperaLonga(e,now):status==='Almoço'?GRSAlmoco.pausada(e):e.status===status);
+    return !status||(status==='Retornadas'?GRSHistorico.retornada(e):status===FILTRO_ESPERA?esperaLonga(e,now):status==='Almoço'?GRSAlmoco.pausada(e):e.status===status);
   }
   function filtrar(lista,{busca='',motoboy='',status='',ordem='recentes',now=GRSSLA.agora()}={}){
     const q=normalizarTexto(busca).replace(/^#/,'');
     const filtradas=lista.filter(e=>(!motoboy||String(e.motoboy)===motoboy)&&correspondeStatus(e,status,now)&&(!q||[e.dav,e.cliente,e.endereco].some(v=>normalizarTexto(v).includes(q))));
+    if(status==='Retornadas')return filtradas.sort((a,b)=>GRSHistorico.retornoOrdem(b)-GRSHistorico.retornoOrdem(a));
     if(status===FILTRO_ESPERA)return filtradas.sort((a,b)=>inicioEspera(a)-inicioEspera(b)||key(a).localeCompare(key(b)));
+    if(!status&&ordem==='recentes')return filtradas.sort(GRSHistorico.ordenarOperacao);
     const prioridade={Pendente:0,'Na Rota':1,'Não Entregue':2,Entregue:3};
     return filtradas.sort((a,b)=>ordem==='antigas'?-GRSHistorico.ordenar(a,b):ordem==='situacao'?((prioridade[a.status]??9)-(prioridade[b.status]??9)||GRSHistorico.ordenar(a,b)):GRSHistorico.ordenar(a,b));
   }
@@ -70,13 +72,13 @@
     $('controle-selecionadas').textContent=`${selecionadas.size} selecionada(s)`;$('controle-despachar-lote').disabled=lote||!selecionadas.size||!online||!!erro;
     $('controle-despachar-lote').textContent=lote?'Processando…':'Despachar selecionadas';
   }
-  function criarCard(e,{idJS,motoboy,seletor,acao,voltar}){
+  function criarCard(e,{idJS,motoboy,seletor,acao,voltar,resolver}){
     const card=document.createElement('article');const k=key(e),n=GRSHistorico.tentativa(e);
     const classes={'Pendente':'pendente','Na Rota':'rota','Entregue':'entregue','Não Entregue':'falha'};
     card.className='card controle-entrega';card.style.setProperty('--driver-color',motoboy.cor);card.dataset.entregaKey=k;
     const pausa=GRSAlmoco.pausada(e);
     const a=e.status==='Na Rota'?'':acao;
-    card.innerHTML=`<div class="controle-card-body"><div class="controle-card-top"><div class="controle-card-ident">${selecionando&&e.status==='Pendente'?'<input type="checkbox" class="form-check-input controle-check" aria-label="Selecionar entrega">':''}<span class="controle-dav">#${escaparHTML(textoSeguro(e.dav))} · ${escaparHTML(textoSeguro(e.hora_reenvio||e.hora_entrada,'—'))}</span>${n>1?`<span class="controle-tentativa">${n}ª tentativa</span>`:''}</div><span class="controle-status status-${pausa?'almoco':classes[e.status]||'outro'}" title="${pausa?'A entrega pode já ter sido realizada. Aguardando confirmação; situação anterior: '+escaparHTML(e.status):''}">${pausa?'Entregador em almoço':escaparHTML(textoSeguro(e.status))}</span></div><div class="controle-card-main"><div class="controle-cliente"><strong>${escaparHTML(textoSeguro(e.cliente))}</strong><div class="controle-endereco">${escaparHTML(textoSeguro(e.endereco))}<button type="button" class="btn-copiar-entrega" onclick='copiarDadosEntrega(${idJS},this)' title="Copiar cliente, endereço e vendedor" aria-label="Copiar dados">${ICONE_COPIAR}</button></div></div><div class="controle-card-preco"><strong class="controle-card-money">${formatarMoeda(e.valor)}</strong><div class="controle-card-pay">${escaparHTML(textoSeguro(e.pagamento))}</div></div></div>${e.observacoes?`<div class="controle-card-obs"><b>Obs.</b> ${escaparHTML(e.observacoes)}</div>`:''}${e.status==='Não Entregue'?`<div class="controle-card-obs falha"><b>Motivo:</b> ${escaparHTML(textoSeguro(e.motivo_nao_entrega))}</div>`:''}<div class="controle-card-footer"><div class="controle-motoboy"><i></i>${seletor}</div><div class="controle-card-actions">${a}<button type="button" class="btn btn-sm btn-outline-secondary controle-detalhes" title="Ver informações e histórico" aria-label="Ver detalhes">Detalhes</button><div class="dropdown"><button class="btn btn-sm btn-outline-secondary controle-mais" type="button" data-bs-toggle="dropdown" aria-label="Mais ações da entrega">⋯</button><div class="dropdown-menu dropdown-menu-end controle-card-menu">${voltar?`<div>${voltar}</div>`:''}<div><button type="button" onclick='removerEntrega(${idJS})' class="btn btn-sm btn-outline-danger">Excluir entrega</button></div></div></div></div></div></div>`;
+    card.innerHTML=`<div class="controle-card-body"><div class="controle-card-top"><div class="controle-card-ident">${selecionando&&e.status==='Pendente'?'<input type="checkbox" class="form-check-input controle-check" aria-label="Selecionar entrega">':''}<span class="controle-dav">#${escaparHTML(textoSeguro(e.dav))} · ${escaparHTML(textoSeguro(e.hora_reenvio||e.hora_entrada,'—'))}</span>${n>1?`<span class="controle-tentativa">${n}ª tentativa</span>`:''}</div><span class="controle-status status-${pausa?'almoco':classes[e.status]||'outro'}" title="${pausa?'A entrega pode já ter sido realizada. Aguardando confirmação; situação anterior: '+escaparHTML(e.status):''}">${pausa?'Entregador em almoço':escaparHTML(textoSeguro(e.status))}</span></div><div class="controle-card-main"><div class="controle-cliente"><strong>${escaparHTML(textoSeguro(e.cliente))}</strong><div class="controle-endereco">${escaparHTML(textoSeguro(e.endereco))}<button type="button" class="btn-copiar-entrega" onclick='copiarDadosEntrega(${idJS},this)' title="Copiar cliente, endereço e vendedor" aria-label="Copiar dados">${ICONE_COPIAR}</button></div></div><div class="controle-card-preco"><strong class="controle-card-money">${formatarMoeda(e.valor)}</strong><div class="controle-card-pay">${escaparHTML(textoSeguro(e.pagamento))}</div></div></div>${GRSHistorico.retornoPendente(e)?'<div class="controle-card-obs falha"><b>Retornou à farmácia · aguardando nova saída</b></div>':''}${e.observacoes?`<div class="controle-card-obs"><b>Obs.</b> ${escaparHTML(e.observacoes)}</div>`:''}${e.status==='Não Entregue'?`<div class="controle-card-obs falha"><b>Motivo:</b> ${escaparHTML(textoSeguro(e.motivo_nao_entrega))}</div>`:''}<div class="controle-card-footer"><div class="controle-motoboy"><i></i>${seletor}</div><div class="controle-card-actions">${a}<button type="button" class="btn btn-sm btn-outline-secondary controle-detalhes" title="Ver informações e histórico" aria-label="Ver detalhes">Detalhes</button><div class="dropdown"><button class="btn btn-sm btn-outline-secondary controle-mais" type="button" data-bs-toggle="dropdown" aria-label="Mais ações da entrega">⋯</button><div class="dropdown-menu dropdown-menu-end controle-card-menu">${voltar?`<div>${voltar}</div>`:''}${resolver?`<div>${resolver}</div>`:''}<div><button type="button" onclick='removerEntrega(${idJS})' class="btn btn-sm btn-outline-danger">Excluir entrega</button></div></div></div></div></div></div>`;
     const ck=card.querySelector('.controle-check');if(ck){ck.checked=selecionadas.has(k);ck.disabled=lote;card.classList.toggle('is-selected',ck.checked);ck.onchange=()=>{if(ck.checked)selecionadas.add(k);else selecionadas.delete(k);card.classList.toggle('is-selected',ck.checked);atualizarSelecao();};}
     card.querySelector('.controle-detalhes').onclick=()=>abrirDetalhesEntrega(e);GRSSLA.tornarClicavel(card,()=>abrirDetalhesEntrega(e));return card;
   }
@@ -99,6 +101,7 @@
     atualizarOpcoes(base,lista);atualizarSelecao(lista);
     document.querySelectorAll('[data-count]').forEach(el=>el.textContent=recebeu&&!erro?(el.dataset.count?base.filter(e=>correspondeStatus(e,el.dataset.count,GRSSLA.agora())).length:base.length):'—');
     atualizarContadorEspera(base);
+    const ret=document.querySelector('[data-count="Retornadas"]');if(ret){const n=recebeu&&!erro?filtrar(base,{busca:$('controle-busca').value,motoboy:$('controle-filtro-motoboy').value,status:'Retornadas'}).length:null;ret.textContent=n===null?'—':n;ret.closest('button').classList.toggle('is-wait-alert',n>0);}
     ultimaListaEspera=$('controle-filtro-status').value===FILTRO_ESPERA?JSON.stringify(lista.map(key)):null;
     const filtro=$('controle-filtro-status').value;document.querySelectorAll('[data-controle-status]').forEach(b=>{const ativo=b.dataset.controleStatus===filtro;b.classList.toggle('is-active',ativo);b.setAttribute('aria-pressed',String(ativo));});
     $('controle-ordem').disabled=filtro===FILTRO_ESPERA;
