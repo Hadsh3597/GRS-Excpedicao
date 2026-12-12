@@ -1,5 +1,5 @@
 (function(root){'use strict';
-const MAX=2048, MAX_STOPS=4, DEFAULT='Mogi Guaçu, SP, Brasil';
+const MAX=2048, DEFAULT='Mogi Guaçu, SP, Brasil';
 const normalize=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const localCities=/(?:^|[,;–-]\s*)(mogi guacu|mogi mirim|mogimirim|mogiguacu|estiva gerbi|itapira|conchal|espirito santo do pinhal|aguai|santo antonio de posse|campinas|artur nogueira|holambra|jaguariuna|sao joao da boa vista|sao paulo)(?=\s*(?:$|[,;–-]|\d{5}-?\d{3}\b))/;
 function address(row){let a=String(row?.endereco??'').replace(/[\r\n\t|]+/g,', ').replace(/\s+/g,' ').replace(/\s*,\s*/g,', ').replace(/(?:,\s*){2,}/g,', ').trim().replace(/^[,;\s]+|[,;\s]+$/g,'');if(!a||/^(?:[-–—.\s]+|n\/?a|nao informado|sem endereco|undefined|null)$/i.test(normalize(a)))return '';
@@ -12,8 +12,15 @@ function address(row){let a=String(row?.endereco??'').replace(/[\r\n\t|]+/g,', '
 }
 function individual(row){const a=address(row);if(!a)return null;const u=new URL('https://www.google.com/maps/search/');u.searchParams.set('api','1');u.searchParams.set('query',a);return u.href.length<=MAX?u.href:null;}
 function directions(rows){const a=rows.map(address);if(!a.length||a.some(x=>!x))return null;const u=new URL('https://www.google.com/maps/dir/');u.searchParams.set('api','1');u.searchParams.set('destination',a.at(-1));u.searchParams.set('travelmode','driving');if(a.length>1)u.searchParams.set('waypoints',a.slice(0,-1).join('|'));return u.href.length<=MAX?u.href:null;}
-function segments(rows){const bad=rows.filter(r=>!individual(r));if(bad.length)return {bad,groups:[]};let groups=[],group=[];for(const row of rows){const next=[...group,row];if(next.length>MAX_STOPS||!directions(next)){if(group.length)groups.push({rows:group,url:directions(group)});group=[row];if(!directions(group))return {bad:[row],groups:[]};}else group=next;}if(group.length)groups.push({rows:group,url:directions(group)});return {bad:[],groups};}
+// Experimental: one URL, in the exact card order, without a waypoint-count cap.
+function complete(rows){
+ const bad=rows.filter(r=>!individual(r));
+ if(bad.length)return {bad,url:null,reason:'address'};
+ if(!rows.length)return {bad:[],url:null,reason:'empty'};
+ const url=directions(rows);
+ return {bad:[],url,reason:url?null:'length'};
+}
 const token=e=>JSON.stringify([String(e.key),e.attempt??1,String(e.trip||'')]);
 function reconcile(rows,order){const by=new Map(rows.map(r=>[token(r),r])),result=[];for(const t of Array.isArray(order)?order:[]){if(by.has(t)){result.push(by.get(t));by.delete(t);}}return [...result,...by.values()];}
-root.GRSRotas={address,individual,directions,segments,token,reconcile};if(typeof module!=='undefined')module.exports=root.GRSRotas;
+root.GRSRotas={address,individual,directions,complete,token,reconcile};if(typeof module!=='undefined')module.exports=root.GRSRotas;
 })(typeof window==='undefined'?globalThis:window);

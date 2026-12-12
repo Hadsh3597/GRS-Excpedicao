@@ -411,20 +411,16 @@ window.salvarEntrega = async function(event) {
 };
 
 function dataOperacaoEntrega(e) { return GRSHistorico.dataOperacao(e,obterDataEntregaISO(e)); }
-function entregaVisivelNaData(e,data){return GRSHistorico.visivelNaData(e,data,GRSViagensModelo.dia(GRSSLA.agora()),obterDataEntregaISO(e));}
 const entregasEmAtualizacao = new Set();
 // Encerramento administrativo de dias anteriores. Nunca inventa a hora real
-// da entrega, não confere a nota. Viagens antigas são fechadas separadamente.
-let encerrandoAntigas=false, diaOperacionalAtual=null;
+// da entrega, não confere a nota e não encerra uma viagem automaticamente.
+let encerrandoAntigas=false;
 async function encerrarEntregasAntigas(){
   if(encerrandoAntigas||!relogioSincronizado||!leituraEntregasValida||!GRSControle.conectado())return;
   encerrandoAntigas=true;
   try{
-    const agora=GRSSLA.agora(),dia=GRSViagensModelo.dia(agora);
-    if(diaOperacionalAtual&&diaOperacionalAtual!==dia){for(const id of ['filtro-data-admin','filtro-data-motoboy','filtro-data-conferencia']){const el=elemento(id);if(el?.value===diaOperacionalAtual)el.value=dia;}renderizarListas();}
-    diaOperacionalAtual=dia;
-    await GRSViagens.encerrarAntigas();
-    const antigas=window.entregasGlobais.filter(e=>e.firebaseKey&&!entregasEmAtualizacao.has(e.firebaseKey)&&!GRSViagens.bloqueiaEncerramento(e)&&GRSHistorico.podeEncerrarAutomaticamente(e,agora)).slice(0,25);
+    const agora=GRSSLA.agora();
+    const antigas=window.entregasGlobais.filter(e=>e.firebaseKey&&!entregasEmAtualizacao.has(e.firebaseKey)&&GRSHistorico.podeEncerrarAutomaticamente(e,agora)).slice(0,25);
     let total=0;
     for(const e of antigas){
       if(!GRSControle.conectado()||!leituraEntregasValida)break;
@@ -472,12 +468,11 @@ window.abrirReenvioEntrega = function(id) {
   const btn=m.querySelector('#grs-reenvio-confirmar');btn.onclick=async()=>{
     const destino=m.querySelector('#grs-reenvio-motoboy').value;btn.disabled=true;
     try { if(await atualizarEntrega(id,"reenvio",{motoboy:destino},e)){
-      instancia.hide();const p=new URLSearchParams(location.search);if(p.get('m')){history.pushState({},'',`index.html?m=${encodeURIComponent(destino)}`);elemento('filtro-data-motoboy').value=hojeISO();}else{elemento('filtro-data-admin').value=hojeISO();elemento('controle-filtro-status').value='';elemento('controle-busca').value='';elemento('controle-filtro-motoboy').value='';}elemento('motoboy-filtro-status').value='';elemento('motoboy-busca').value='';renderizarListas();exibirToastConfirmacao('✅ Entrega reenviada! Nova tentativa iniciada.');
+      instancia.hide();const p=new URLSearchParams(location.search);if(p.get('m')){history.pushState({},'',`index.html?m=${encodeURIComponent(destino)}`);elemento('filtro-data-motoboy').value=hojeISO();}else{elemento('filtro-data-admin').value=hojeISO();}renderizarListas();exibirToastConfirmacao('✅ Entrega reenviada! Nova tentativa iniciada.');
     }}finally{btn.disabled=false;}
   };
 };
 
-window.resolverRetorno=async function(id){const e=encontrarEntregaPorId(id);if(!e||e.status!=='Não Entregue')return;if(await GRSControle.perguntar('Não reenviar entrega',`Retirar a DAV #${e.dav} da fila de retornadas? O status Não Entregue e o histórico serão mantidos.`)&&await atualizarEntrega(id,'resolver_retorno',{},e))exibirToastConfirmacao('Retorno resolvido.');};
 window.removerEntrega = async function(id) {
   const e = encontrarEntregaPorId(id);
   if (!e?.firebaseKey || !await GRSControle.perguntar("Excluir entrega",`Excluir definitivamente a DAV #${e.dav}? Seu histórico também será apagado.`,"excluir")) return;
@@ -553,11 +548,10 @@ function criarCardEntrega(entrega, permitirTroca, painelAdmin) {
       `<button onclick='marcarComoEntregue(${idJS})' class="btn btn-sm btn-success">✅ Entregue</button>
        <button onclick='marcarComoNaoEntregue(${idJS})' class="btn btn-sm btn-danger">❌ Não entregue</button>`;
   }
-  if (entrega.status === "Não Entregue") acao = `<button onclick='abrirReenvioEntrega(${idJS})' class="btn btn-sm btn-custom-primary">🔄 Reenviar</button>`;
-  const resolver = entrega.status==='Não Entregue'&&!entrega.retorno_resolvido ? `<button type="button" class="btn btn-sm btn-outline-secondary" onclick='resolverRetorno(${idJS})'>Não reenviar</button>` : '';
+  if (!painelAdmin && entrega.status === "Não Entregue") acao = `<button onclick='abrirReenvioEntrega(${idJS})' class="btn btn-sm btn-custom-primary">🔄 Reenviar</button>`;
   const voltar = entrega.status !== "Pendente" ? `<button onclick='voltarStatusEntrega(${idJS})' class="btn btn-sm btn-outline-warning">↩️ Voltar</button>` : "";
 
-  if(painelAdmin) return GRSControle.criarCard(entrega,{idJS,motoboy,seletor,acao,voltar,resolver});
+  if(painelAdmin) return GRSControle.criarCard(entrega,{idJS,motoboy,seletor,acao,voltar});
   const pausa=GRSAlmoco.pausada(entrega),classes={"Pendente":"pendente","Na Rota":"rota","Entregue":"entregue","Não Entregue":"falha"};
   card.className='card controle-entrega grs-motoboy-card';
   card.style.setProperty('--driver-color',motoboy.cor);
@@ -565,8 +559,8 @@ function criarCardEntrega(entrega, permitirTroca, painelAdmin) {
   card.innerHTML=`<div class="controle-card-body">
     <div class="controle-card-top"><div class="controle-card-ident"><span class="controle-dav">#${t(entrega.dav)} · ${t(entrega.hora_reenvio||entrega.hora_entrada)}</span>${GRSHistorico.tentativa(entrega)>1?`<span class="controle-tentativa">${GRSHistorico.tentativa(entrega)}ª tentativa</span>`:''}</div><span class="controle-status status-${pausa?'almoco':classes[entrega.status]||'outro'}">${pausa?'Entregador em almoço':t(entrega.status)}</span></div>
     <div class="controle-card-main"><div class="controle-cliente"><strong>${t(entrega.cliente)}</strong><div class="controle-endereco">${t(entrega.endereco)}<button type="button" class="btn-copiar-entrega" onclick='copiarDadosEntrega(${idJS},this)' title="Copiar cliente, endereço e vendedor" aria-label="Copiar dados">${ICONE_COPIAR}</button></div><small class="grs-motoboy-vendedor">Vendedor: ${t(entrega.vendedor)}</small></div><div class="controle-card-preco"><strong class="controle-card-money">${formatarMoeda(entrega.valor)}</strong><div class="controle-card-pay">${t(entrega.pagamento)}</div></div></div>
-    ${GRSHistorico.retornoPendente(entrega)?'<div class="controle-card-obs falha"><b>Retornou à farmácia · aguardando nova saída</b></div>':''}${entrega.observacoes?`<div class="controle-card-obs"><b>Obs.</b> ${t(entrega.observacoes)}</div>`:''}${entrega.status==='Não Entregue'?`<div class="controle-card-obs falha"><b>Motivo:</b> ${t(entrega.motivo_nao_entrega)}</div>`:''}
-    <div class="controle-card-footer"><div class="controle-horas grs-motoboy-horas"><span>Cadastro ${t(entrega.hora_reenvio||entrega.hora_entrada)}</span><span>Saída ${t(entrega.hora_na_rota)}</span><span>Conclusão ${t(entrega.hora_conclusao)}</span></div><div class="controle-card-actions">${acao}<button type="button" class="btn btn-sm btn-outline-secondary controle-detalhes">Detalhes</button><div class="dropdown"><button type="button" class="btn btn-sm btn-outline-secondary controle-mais" data-bs-toggle="dropdown" aria-label="Mais ações">⋯</button><div class="dropdown-menu dropdown-menu-end controle-card-menu">${voltar?`<div>${voltar}</div>`:''}${resolver?`<div>${resolver}</div>`:''}<div><button type="button" onclick='removerEntrega(${idJS})' class="btn btn-sm btn-outline-danger">Excluir entrega</button></div></div></div></div></div>
+    ${entrega.observacoes?`<div class="controle-card-obs"><b>Obs.</b> ${t(entrega.observacoes)}</div>`:''}${entrega.status==='Não Entregue'?`<div class="controle-card-obs falha"><b>Motivo:</b> ${t(entrega.motivo_nao_entrega)}</div>`:''}
+    <div class="controle-card-footer"><div class="controle-horas grs-motoboy-horas"><span>Cadastro ${t(entrega.hora_reenvio||entrega.hora_entrada)}</span><span>Saída ${t(entrega.hora_na_rota)}</span><span>Conclusão ${t(entrega.hora_conclusao)}</span></div><div class="controle-card-actions">${acao}<button type="button" class="btn btn-sm btn-outline-secondary controle-detalhes">Detalhes</button><div class="dropdown"><button type="button" class="btn btn-sm btn-outline-secondary controle-mais" data-bs-toggle="dropdown" aria-label="Mais ações">⋯</button><div class="dropdown-menu dropdown-menu-end controle-card-menu">${voltar?`<div>${voltar}</div>`:''}<div><button type="button" onclick='removerEntrega(${idJS})' class="btn btn-sm btn-outline-danger">Excluir entrega</button></div></div></div></div></div>
   </div>`;
   card.querySelector('.controle-detalhes').onclick=()=>abrirDetalhesEntrega(entrega);
   GRSSLA.tornarClicavel(card,()=>abrirDetalhesEntrega(entrega));
@@ -578,7 +572,7 @@ function renderizarListaAdmin() { GRSControle.renderizar(); }
 let motoboyFiltroAtual=null;
 function filtrarEntregasMotoboy(id){
   const data=valorElemento('filtro-data-motoboy'),status=valorElemento('motoboy-filtro-status'),q=normalizarTexto(valorElemento('motoboy-busca')).replace(/^#/,'');
-  return window.entregasGlobais.filter(e=>String(e.motoboy)===String(id)&&entregaVisivelNaData(e,data)&&(!status||(status==='Retornadas'?GRSHistorico.retornada(e):e.status===status))&&(!q||[e.dav,e.cliente,e.endereco,e.vendedor].some(v=>normalizarTexto(v).includes(q)))).sort(GRSHistorico.ordenarOperacao);
+  return window.entregasGlobais.filter(e=>String(e.motoboy)===String(id)&&(!data||dataOperacaoEntrega(e)===data)&&(!status||e.status===status)&&(!q||[e.dav,e.cliente,e.endereco,e.vendedor].some(v=>normalizarTexto(v).includes(q))));
 }
 function renderizarListaMotoboy(id) {
   const c=elemento('lista-motoboy'),busca=elemento('motoboy-busca'),status=elemento('motoboy-filtro-status');
@@ -587,7 +581,7 @@ function renderizarListaMotoboy(id) {
   atualizarAlmocoUI();
   GRSViagens.renderizar();
   const lista=filtrarEntregasMotoboy(id);
-  const total=window.entregasGlobais.filter(e=>String(e.motoboy)===String(id)&&entregaVisivelNaData(e,valorElemento('filtro-data-motoboy'))).length;
+  const total=window.entregasGlobais.filter(e=>String(e.motoboy)===String(id)&&(!valorElemento('filtro-data-motoboy')||dataOperacaoEntrega(e)===valorElemento('filtro-data-motoboy'))).length;
   elemento('motoboy-resultados').textContent=carregouEntregas?`${lista.length} de ${total} entrega(s)`:'Carregando entregas…';
   c.replaceChildren();
   if(!lista.length){c.innerHTML='<div class="grs-motoboy-vazio text-center text-muted py-5">Nenhuma entrega encontrada.</div>';return;}
@@ -1342,81 +1336,48 @@ function obterKmAtual(m) {
   return valores.length?Math.max(...valores):0;
 }
 
-let frotaDetalheId = null, frotaAba = "resumo";
-function dadosFrota(m,mes) {
-  const combustiveis=obterAbastecimentosMoto(m,mes), manutencoes=obterManutencoes(m.placa,mes);
-  return {m,combustiveis,manutencoes,comb:somar(combustiveis),man:somar(manutencoes),media:calcularMedia(combustiveis),km:obterKmAtual(m)};
-}
-function periodoFrota(mes) {return mes?`${mes.slice(5,7)}/${mes.slice(0,4)}`:"Todo o histórico";}
-function consumoFrota(v){return v?`${v.toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2})} km/L`:"—";}
 function renderizarMotos() {
-  const c=elemento("lista-motos"), filtro=elemento("filtro-mes-motos");
-  if(!c||!filtro)return;
-  if(!filtro.dataset.inicializado){filtro.value=hojeISO().slice(0,7);filtro.dataset.inicializado="1";}
-  if(!carregouMotos||!carregouLancamentos){c.innerHTML='<div class="frota-empty">Carregando motos...</div>';return;}
-  const mes=filtro.value, dados=motos.map(m=>dadosFrota(m,mes));
-  // Totais incluem lançamentos históricos sem vínculo atual, sem contar a mesma despesa duas vezes.
-  const periodo=aplicarFiltroMes(window.motoLancamentosGlobais,mes);
-  const comb=somar(periodo.filter(x=>x.tipo==="combustivel")), man=somar(periodo.filter(x=>x.tipo==="manutencao"));
-  const vinculados=new Set(dados.flatMap(d=>[...d.combustiveis,...d.manutencoes]));
-  const outros=periodo.filter(x=>!vinculados.has(x));
-  const outrosComb=somar(outros.filter(x=>x.tipo==="combustivel")), outrosMan=somar(outros.filter(x=>x.tipo==="manutencao"));
-  elemento("frota-total").textContent=formatarMoeda(comb+man);
-  elemento("frota-combustivel").textContent=formatarMoeda(comb);
-  elemento("frota-manutencao").textContent=formatarMoeda(man);
-  elemento("frota-contagem").textContent=`${motos.filter(m=>!ehMotoReserva(m)).length} vinculadas · ${motos.filter(ehMotoReserva).length} reserva`;
-  elemento("frota-periodo").textContent=periodoFrota(mes);
-  const placas=elemento("frota-placas"); if(placas)placas.innerHTML=motos.map(m=>`<option value="${escaparHTML(m.placa)}">${escaparHTML(nomeVinculo(m))}</option>`).join("");
+  const c=elemento("lista-motos");
   c.innerHTML="";
-  dados.forEach((d,index)=>{
-    const m=d.m, nome=nomeVinculo(m), col=document.createElement("article");
-    const cor=nomesMotoboys[m.motoboyId]?.cor||"#8792a2";
-    col.className="frota-card"; col.style.setProperty("--driver-color",/^#[0-9a-f]{3,8}$/i.test(cor)?cor:"#8792a2");
-    col.innerHTML=`<div class="frota-card-top"><div class="frota-card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path d="m15 6 3 11M6 17l4-8 5 8H6m3-8H6m9-3h3"/></svg></div><div class="frota-card-name"><h3>${escaparHTML(nome)}</h3><small>${escaparHTML(m.placa)} · ${d.km?d.km.toLocaleString("pt-BR")+" km":"Sem KM"}</small></div><div class="dropdown"><button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="dropdown" aria-label="Ações de ${escaparHTML(nome)}">⋮</button><ul class="dropdown-menu dropdown-menu-end"><li><button class="dropdown-item editar" type="button">Editar vínculo e placa</button></li><li><button class="dropdown-item manutencao" type="button">Lançar manutenção</button></li></ul></div></div>
-    <div class="frota-card-metrics"><div><span>Combustível</span><strong>${formatarMoeda(d.comb)}</strong></div><div><span>Manutenção</span><strong>${formatarMoeda(d.man)}</strong></div><div><span>Custo total</span><strong>${formatarMoeda(d.comb+d.man)}</strong></div></div>
-    <div class="frota-card-footer"><small>Consumo estimado: <strong>${consumoFrota(d.media.geral)}</strong></small><button type="button" class="frota-link detalhes">Ver detalhes ›</button></div>`;
+  if(!carregouMotos||!carregouLancamentos)return c.innerHTML=`<div class="col-12 text-center text-muted py-5">Carregando motos...</div>`;
+  const mes=valorElemento("filtro-mes-motos");
+
+  motos.forEach((m,index)=>{
+    const nome=nomeVinculo(m);
+    const combustiveis=obterAbastecimentosMoto(m,mes);
+    const manutencoes=obterManutencoes(m.placa,mes);
+    const media=calcularMedia(combustiveis);
+    const km=obterKmAtual(m);
+    const col=document.createElement("div");
+    col.className="col-12 col-lg-6";
+    col.innerHTML=`<div class="moto-card p-3 h-100">
+      <div class="moto-card-header mb-3"><div><h5 class="m-0 fw-bold text-custom-primary">${escaparHTML(nome)}</h5>
+      <div class="text-muted small">Placa: <strong>${escaparHTML(m.placa)}</strong></div></div>
+      <span class="badge bg-secondary moto-badge">${km?km.toLocaleString("pt-BR")+" km":"Sem KM"}</span></div>
+      <div class="row g-2 mb-3">
+        <div class="col-6"><div class="moto-metric"><div class="moto-metric-label">Combustível ${mes?"no mês":"total"}</div>
+        <div class="moto-metric-value text-success">${formatarMoeda(somar(combustiveis))}</div><small class="text-muted">${ehMotoReserva(m)?"Placa: "+escaparHTML(m.placa):"Motoboy: "+escaparHTML(nome)}</small></div></div>
+        <div class="col-6"><div class="moto-metric"><div class="moto-metric-label">Manutenção ${mes?"no mês":"total"}</div>
+        <div class="moto-metric-value text-danger">${formatarMoeda(somar(manutencoes))}</div><small class="text-muted">Placa: ${escaparHTML(m.placa)}</small></div></div>
+        <div class="col-6"><div class="moto-metric"><div class="moto-metric-label">Média geral</div><div class="moto-metric-value">${media.geral?media.geral.toFixed(2)+" km/L":"-"}</div></div></div>
+        <div class="col-6"><div class="moto-metric"><div class="moto-metric-label">Última média</div><div class="moto-metric-value">${media.ultima?media.ultima.toFixed(2)+" km/L":"-"}</div></div></div>
+      </div>
+      <div class="small text-muted mb-3">Último abastecimento: ${combustiveis[0]?formatarDataCompleta(combustiveis[0].data)+" - "+formatarMoeda(combustiveis[0].valor):"Nenhum"}
+      <br>Última manutenção: ${manutencoes[0]?formatarDataCompleta(manutencoes[0].data)+" - "+escaparHTML(manutencoes[0].descricao):"Nenhuma"}</div>
+      <div class="d-flex flex-wrap gap-2">
+        <button class="btn btn-sm btn-custom-primary editar">✏️ Editar</button>
+        <button class="btn btn-sm btn-success abastecer">⛽ Abastecer</button>
+        <button class="btn btn-sm btn-warning manutencao">🔧 Manutenção</button>
+        <button class="btn btn-sm btn-outline-success hist-comb">Histórico combustível</button>
+        <button class="btn btn-sm btn-outline-warning hist-man">Histórico manutenção</button>
+      </div></div>`;
     col.querySelector(".editar").onclick=()=>editarMoto(index);
+    col.querySelector(".abastecer").onclick=()=>abrirModalAbastecimento(index);
     col.querySelector(".manutencao").onclick=()=>abrirModalManutencao(index);
-    col.querySelector(".detalhes").onclick=()=>abrirDetalhesMoto(index);
+    col.querySelector(".hist-comb").onclick=()=>abrirHistoricoCombustivel(index);
+    col.querySelector(".hist-man").onclick=()=>abrirHistoricoManutencao(index);
     c.appendChild(col);
   });
-  const comparativo=dados.map(d=>({...d,nome:nomeVinculo(d.m)}));
-  if(outrosComb||outrosMan)comparativo.push({nome:"Sem vínculo atual",comb:outrosComb,man:outrosMan});
-  const max=Math.max(0,...comparativo.map(d=>Math.max(0,d.comb)+Math.max(0,d.man)));
-  elemento("frota-grafico").innerHTML=comparativo.map(d=>`<div class="frota-bar-row"><div class="frota-bar-label"><span>${escaparHTML(d.nome)}</span><strong>${formatarMoeda(d.comb+d.man)}</strong></div><div class="frota-bar-track" aria-label="${escaparHTML(d.nome)}: combustível ${formatarMoeda(d.comb)}, manutenção ${formatarMoeda(d.man)}"><span style="width:${max?Math.max(0,d.comb)/max*100:0}%"></span><span style="width:${max?Math.max(0,d.man)/max*100:0}%"></span></div></div>`).join("");
-  if(elemento("modalDetalhesMoto")?.classList.contains("show"))renderizarDetalhesMoto();
-}
-function abrirDetalhesMoto(index){
-  const m=motos[index];if(!m)return;frotaDetalheId=m.id;frotaAba="resumo";renderizarDetalhesMoto();
-  bootstrap.Modal.getOrCreateInstance(elemento("modalDetalhesMoto")).show();
-}
-function selecionarAbaFrota(aba){if(!["resumo","manutencao","combustivel"].includes(aba))return;frotaAba=aba;renderizarDetalhesMoto();}
-function renderizarDetalhesMoto(){
-  const m=motos.find(x=>x.id===frotaDetalheId);if(!m)return;
-  const mes=valorElemento("filtro-mes-motos"), d=dadosFrota(m,mes), c=elemento("frota-detalhe-conteudo");
-  elemento("frota-detalhe-titulo").textContent=nomeVinculo(m);
-  elemento("frota-detalhe-sub").textContent=`${m.placa} · ${d.km?d.km.toLocaleString("pt-BR")+" km":"Sem KM"} · ${periodoFrota(mes)}`;
-  document.querySelectorAll("[data-frota-tab]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.frotaTab===frotaAba)));
-  if(frotaAba==="resumo"){
-    const ultima=d.manutencoes[0];
-    c.innerHTML='<div class="frota-detail-grid">'+[["Custo total",formatarMoeda(d.comb+d.man)],["Combustível",formatarMoeda(d.comb)],["Manutenção",formatarMoeda(d.man)],["Consumo estimado",consumoFrota(d.media.geral)],["Último consumo estimado",consumoFrota(d.media.ultima)],["Última manutenção no período",ultima?formatarDataCompleta(ultima.data):"—"]].map(([k,v])=>`<div class="frota-detail-metric"><span>${escaparHTML(k)}</span><strong>${escaparHTML(v)}</strong></div>`).join("")+'</div><p class="frota-muted mt-3 mb-0">O consumo é uma estimativa baseada nos registros de quilometragem e litros.</p>';return;
-  }
-  const fuel=frotaAba==="combustivel", lista=fuel?d.combustiveis:d.manutencoes;
-  c.innerHTML=fuel?'<div class="frota-info">Abastecimentos importados pela planilha · somente consulta</div>':'<div class="frota-info">Manutenções realizadas · vinculadas à placa</div>';
-  if(!lista.length){c.insertAdjacentHTML("beforeend",'<div class="frota-empty">Nenhum registro no período selecionado.</div>');return;}
-  lista.forEach(x=>{
-    const card=document.createElement("div");card.className="frota-record";
-    const info=fuel?`${numeroSeguro(x.litros).toLocaleString("pt-BR")} L · ${numeroSeguro(x.km).toLocaleString("pt-BR")} km`:`${numeroSeguro(x.km).toLocaleString("pt-BR")} km`;
-    card.innerHTML=`<div><strong>${escaparHTML(fuel?formatarDataCompleta(x.data):x.descricao||"Manutenção")}</strong><p>${escaparHTML(fuel?info:formatarDataCompleta(x.data)+" · "+info)}</p>${x.observacao?`<p>${escaparHTML(x.observacao)}</p>`:""}</div><div class="frota-record-right"><strong>${formatarMoeda(x.valor)}</strong>${fuel?"":'<div><button class="btn btn-sm btn-outline-danger mt-2" type="button">Excluir</button></div>'}</div>`;
-    if(!fuel)card.querySelector("button").onclick=async e=>{const key=x.firebaseKey||x.id;if(!key||!confirm("Excluir esta manutenção?"))return;const btn=e.currentTarget;btn.disabled=true;try{await excluirLancamentoManutencaoFrota(key);}catch(err){console.error(err);alert("Não foi possível excluir a manutenção.");btn.disabled=false;}};
-    c.appendChild(card);
-  });
-}
-async function excluirLancamentoManutencaoFrota(key){
-  // Revalida o tipo atual antes de remover: abastecimentos permanecem somente leitura.
-  const item=window.motoLancamentosGlobais.find(x=>String(x.firebaseKey||x.id)===String(key));
-  if(!item||item.tipo!=="manutencao")return;
-  await dbRefMotoLancamentos.child(String(key)).remove();exibirToastConfirmacao("✅ Lançamento excluído!");
 }
 
 function editarMoto(index) {
@@ -1853,16 +1814,110 @@ function inicializarFundoMapa() {
 }
 
 /* Modal do mapa (Leaflet) */
-let mapaLeaflet = null, camadaTilesMapa = null, temaTilesMapa = null, camadaZonasMapa = null, marcadorMapa = null, pontoMapaAtual = null;
+let mapaLeaflet = null, camadaTilesMapa = null, temaTilesMapa = null, camadaZonasMapa = null, marcadorMapa = null, marcadorFarmaciaMapa = null, pontoMapaAtual = null, tokenMapaDistancia = 0;
+const FARMACIA_ENDERECO_MAPA = "R José Alvarenga 66, Mogi Guaçu, SP";
+const CACHE_DISTANCIA_MAPA_KEY = "grs_cache_distancia_mapa_v1";
 
 function iconePinMapa() {
   const svg = `<svg viewBox="0 0 32 42" width="32" height="42" xmlns="http://www.w3.org/2000/svg"><path d="M16 0C7.2 0 0 7 0 15.7 0 27 16 42 16 42s16-15 16-26.300C32 7 24.800 0 16 0z" fill="#dc3545" stroke="#fff" stroke-width="2"/><circle cx="16" cy="15.500" r="6" fill="#fff"/></svg>`;
   return L.divIcon({ className: "pin-mapa", html: svg, iconSize: [32, 42], iconAnchor: [16, 42] });
 }
 
-function desenharMapaEndereco() {
+function iconePinFarmaciaMapa() {
+  const svg = `<svg viewBox="0 0 28 36" width="28" height="36" xmlns="http://www.w3.org/2000/svg"><path d="M14 0C6.3 0 0 6.2 0 13.9 0 23.7 14 36 14 36s14-12.3 14-22.1C28 6.2 21.7 0 14 0z" fill="#4f8ef7" fill-opacity="0.92" stroke="#ffffff" stroke-width="2"/><path d="M14 7.2c.9 0 1.6.7 1.6 1.6v3.6h3.6c.9 0 1.6.7 1.6 1.6s-.7 1.6-1.6 1.6h-3.6v3.6c0 .9-.7 1.6-1.6 1.6s-1.6-.7-1.6-1.6v-3.6H8.8c-.9 0-1.6-.7-1.6-1.6s.7-1.6 1.6-1.6h3.6V8.8c0-.9.7-1.6 1.6-1.6z" fill="#fff"/></svg>`;
+  return L.divIcon({ className: "pin-mapa-farmacia", html: svg, iconSize: [28, 36], iconAnchor: [14, 36] });
+}
+
+function atualizarDistanciaMapaInfo(texto, detalhe = "") {
+  const el = elemento("mapa-distancia-info");
+  if (!el) return;
+  if (detalhe) el.innerHTML = `📏 ${texto} <small>${detalhe}</small>`;
+  else el.textContent = `📏 ${texto}`;
+}
+
+function formatarKmMapa(km) {
+  if (!Number.isFinite(km)) return "—";
+  return `${km < 10 ? km.toFixed(1) : km.toFixed(0)}`.replace('.', ',') + " km";
+}
+
+function distanciaLinhaRetaKm(a, b) {
+  const rad = g => g * Math.PI / 180;
+  const R = 6371;
+  const dLat = rad(b.lat - a.lat);
+  const dLon = rad(b.lon - a.lon);
+  const lat1 = rad(a.lat);
+  const lat2 = rad(b.lat);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
+function lerCacheDistanciaMapa() {
+  try { return JSON.parse(localStorage.getItem(CACHE_DISTANCIA_MAPA_KEY) || "{}"); }
+  catch { return {}; }
+}
+
+function salvarCacheDistanciaMapa(cache) {
+  try { localStorage.setItem(CACHE_DISTANCIA_MAPA_KEY, JSON.stringify(cache)); }
+  catch {}
+}
+
+function chaveDistanciaMapa(origem, destino) {
+  const norm = p => `${Number(p.lat).toFixed(5)},${Number(p.lon).toFixed(5)}`;
+  return `${norm(origem)}>${norm(destino)}`;
+}
+
+async function obterPontoFarmaciaMapa() {
+  return await geocodificarEnderecoMapa(FARMACIA_ENDERECO_MAPA);
+}
+
+async function obterDistanciaViariaKm(origem, destino) {
+  const chave = chaveDistanciaMapa(origem, destino);
+  const cache = lerCacheDistanciaMapa();
+  if (Number.isFinite(cache[chave])) return cache[chave];
+  const url = `https://router.project-osrm.org/route/v1/driving/${origem.lon},${origem.lat};${destino.lon},${destino.lat}?overview=false`;
+  const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), 2400) : null;
+  try {
+    const resp = await fetch(url, { signal: controller?.signal, headers: { Accept: "application/json" } });
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const data = await resp.json();
+    const metros = Number(data?.routes?.[0]?.distance);
+    if (!Number.isFinite(metros)) throw new Error("sem distancia");
+    const km = metros / 1000;
+    cache[chave] = km;
+    salvarCacheDistanciaMapa(cache);
+    return km;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+async function atualizarDistanciaMapa(origemToken, destinoAtual) {
+  atualizarDistanciaMapaInfo("Distância até a farmácia: calculando...");
+  let farmacia;
+  try { farmacia = await obterPontoFarmaciaMapa(); }
+  catch { farmacia = null; }
+  if (origemToken !== tokenMapaDistancia || !destinoAtual || !pontoMapaAtual) return;
+  if (!farmacia) {
+    atualizarDistanciaMapaInfo("Distância até a farmácia indisponível");
+    return;
+  }
+  try {
+    const kmVia = await obterDistanciaViariaKm(farmacia, destinoAtual);
+    if (origemToken !== tokenMapaDistancia) return;
+    atualizarDistanciaMapaInfo(`Distância até a farmácia: ${formatarKmMapa(kmVia)}`, "pelas vias");
+  } catch {
+    if (origemToken !== tokenMapaDistancia) return;
+    const kmReta = distanciaLinhaRetaKm(farmacia, destinoAtual);
+    atualizarDistanciaMapaInfo(`Distância até a farmácia: ${formatarKmMapa(kmReta)}`, "aprox. em linha reta");
+  }
+}
+
+async function desenharMapaEndereco() {
   if (!pontoMapaAtual || !window.L) return;
   const { lat, lon, zona } = pontoMapaAtual;
+  const destinoAtual = { lat, lon };
+  const meuToken = ++tokenMapaDistancia;
   if (!mapaLeaflet) {
     mapaLeaflet = L.map("mapa-leaflet");
   }
@@ -1895,7 +1950,21 @@ function desenharMapaEndereco() {
   }
   marcadorMapa?.remove();
   marcadorMapa = L.marker([lat, lon], { icon: iconePinMapa() }).addTo(mapaLeaflet);
+  marcadorFarmaciaMapa?.remove();
+  marcadorFarmaciaMapa = null;
   mapaLeaflet.setView([lat, lon], 17);
+  atualizarDistanciaMapaInfo("Distância até a farmácia: calculando...");
+  try {
+    const farmacia = await obterPontoFarmaciaMapa();
+    if (meuToken !== tokenMapaDistancia || !farmacia) return;
+    marcadorFarmaciaMapa = L.marker([farmacia.lat, farmacia.lon], { icon: iconePinFarmaciaMapa(), keyboard: false, zIndexOffset: -200 }).addTo(mapaLeaflet);
+    marcadorFarmaciaMapa.bindTooltip("Farmácia", { sticky: true, direction: "top" });
+    const bounds = L.latLngBounds([[lat, lon], [farmacia.lat, farmacia.lon]]);
+    if (bounds.isValid()) {
+      mapaLeaflet.fitBounds(bounds, { padding: [36, 36], maxZoom: 15 });
+    }
+  } catch {}
+  atualizarDistanciaMapa(meuToken, destinoAtual);
 }
 
 function centralizarMapaEndereco() {
@@ -1920,9 +1989,11 @@ function mostrarModalMapa(endereco, ponto) {
     info.className = "badge text-bg-warning fs-6";
     info.textContent = "⚠️ Fora das zonas cadastradas";
   }
+  atualizarDistanciaMapaInfo("Distância até a farmácia: calculando...");
   elemento("mapa-link-google").href = `https://www.google.com/maps/search/?api=1&query=${ponto.lat},${ponto.lon}`;
   const el = elemento("modalMapaEndereco");
-  el.addEventListener("shown.bs.modal", desenharMapaEndereco, { once: true });
+  el.addEventListener("shown.bs.modal", () => { desenharMapaEndereco(); }, { once: true });
+  el.addEventListener("hidden.bs.modal", () => { tokenMapaDistancia++; }, { once: true });
   bootstrap.Modal.getOrCreateInstance(el).show();
 }
 
@@ -2056,7 +2127,7 @@ document.addEventListener("keydown",e=>{
 document.addEventListener("click",e=>{if(!e.target.closest(".position-relative"))fecharAutocompleteVendedor();});
 
 document.addEventListener("DOMContentLoaded", () => {
-  const hoje = hojeISO();diaOperacionalAtual=hoje;
+  const hoje = hojeISO();
   if (elemento("filtro-data-admin")) elemento("filtro-data-admin").value = hoje;
   if (elemento("filtro-data-motoboy")) elemento("filtro-data-motoboy").value = hoje;
   if (elemento("filtro-data-conferencia")) elemento("filtro-data-conferencia").value = hoje;
