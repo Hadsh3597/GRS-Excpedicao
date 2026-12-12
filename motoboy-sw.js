@@ -1,7 +1,7 @@
 'use strict';
-const CACHE='grs-entregador-static-v5';
+const CACHE='grs-entregador-static-v6';
 const base=new URL('./',self.location.href);
-const paths=['motoboy.html','motoboy.css?v=4','motoboy.js?v=5','motoboy-rotas.js?v=2','motoboy-pwa.js?v=1','motoboy.webmanifest','assets/grs/portal-icon-192.png','assets/grs/portal-icon-512.png','assets/grs/GRS-EXPED-NEW.png','assets/grs/favicon.png'];
+const paths=['motoboy.html','motoboy.css?v=4','motoboy.js?v=5','motoboy-rotas.js?v=2','motoboy-pwa.js?v=1','motoboy.webmanifest?v=6','assets/grs/portal-grs-192.png','assets/grs/portal-grs-512.png','assets/grs/portal-grs-180.png','assets/grs/portal-grs-256.png','assets/grs/GRS-EXPED-NEW.png'];
 const urls=new Set(paths.map(p=>new URL(p,base).href));
 const page=new URL('motoboy.html',base);
 self.addEventListener('install',event=>{event.waitUntil((async()=>{const c=await caches.open(CACHE);await c.addAll([...urls]);await self.skipWaiting();})());});
