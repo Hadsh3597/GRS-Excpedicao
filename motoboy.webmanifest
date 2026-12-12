@@ -1,0 +1,16 @@
+{
+  "id": "./motoboy.html",
+  "name": "GRS Expedição | Entregador",
+  "short_name": "GRS Entregas",
+  "description": "Portal de entregas e rotas da GRS",
+  "lang": "pt-BR",
+  "start_url": "./motoboy.html",
+  "scope": "./motoboy.html",
+  "display": "standalone",
+  "background_color": "#100d17",
+  "theme_color": "#76263d",
+  "icons": [
+    {"src":"assets/grs/portal-icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},
+    {"src":"assets/grs/portal-icon-512.png","sizes":"512x512","type":"image/png","purpose":"any"}
+  ]
+}
