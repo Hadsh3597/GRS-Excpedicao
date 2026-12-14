@@ -42,7 +42,7 @@
     const prioridade={Pendente:0,'Na Rota':1,'Não Entregue':2,Entregue:3};
     return filtradas.sort((a,b)=>ordem==='antigas'?-GRSHistorico.ordenar(a,b):ordem==='situacao'?((prioridade[a.status]??9)-(prioridade[b.status]??9)||GRSHistorico.ordenar(a,b)):GRSHistorico.ordenar(a,b));
   }
-  function filtradas(){if(erro)return [];return filtrar(baseDia(),{busca:$('controle-busca').value,motoboy:$('controle-filtro-motoboy').value,status:$('controle-filtro-status').value,ordem:$('controle-ordem').value});}
+  function filtradas(base=baseDia()){if(erro)return [];return filtrar(base,{busca:$('controle-busca').value,motoboy:$('controle-filtro-motoboy').value,status:$('controle-filtro-status').value,ordem:$('controle-ordem').value});}
   function mensagemCadastro(msg='',falha=false){const el=$('controle-cadastro-status');el.textContent=msg;el.className='controle-form-msg '+(msg?(falha?'is-error':'is-success'):'');}
   function atualizarBotao(){const b=$('controle-cadastrar');if(!b)return;b.disabled=salvando||!online||!recebeu||!!erro||geoPendente;b.textContent=salvando?'Salvando entrega…':geoPendente?'Identificando endereço…':'Cadastrar entrega';}
   function podeCadastrar(){if(salvando)return false;if(!online||!recebeu||erro){mensagemCadastro('Aguarde a conexão e a sincronização antes de cadastrar.',true);return false;}if(geoPendente){mensagemCadastro('Aguarde a identificação do endereço ou selecione o entregador manualmente.',true);return false;}return true;}
@@ -55,11 +55,14 @@
     const sel=$('controle-filtro-motoboy'),v=sel.value;const nomes=Object.entries(nomesMotoboys);
     const opts='<option value="">Todos os entregadores</option>'+nomes.map(([id,m])=>`<option value="${id}">${escaparHTML(m.nome)}</option>`).join('');if(sel.innerHTML!==opts){sel.innerHTML=opts;sel.value=v;}
     const select=$('motoboy');
-    const contar=entregas=>nomes.map(([id,m])=>{const ds=entregas.filter(e=>String(e.motoboy)===id),p=ds.filter(e=>e.status==='Pendente').length,r=ds.filter(e=>e.status==='Na Rota').length;return {id,nome:m.nome,cor:m.cor,p,r};});
     const disponivel=recebeu&&!erro;
-    const counts=contar(lista);
-    contar(base).forEach(m=>{const op=[...select.options].find(o=>o.value===m.id);if(op)op.textContent=disponivel?`${m.nome}${GRSAlmoco.ativa(m.id)?" · Em almoço":""}`:m.nome;});
+    nomes.forEach(([id,m])=>{const op=[...select.options].find(o=>o.value===id);if(op)op.textContent=disponivel?`${m.nome}${GRSAlmoco.ativa(id)?" · Em almoço":""}`:m.nome;});
+    if($('controle-distribuicao-modal').open) renderizarDistribuicao(lista);
+  }
+  function renderizarDistribuicao(lista=filtradas()){
+    const disponivel=recebeu&&!erro;
     if(!disponivel){$('controle-distribuicao').textContent=erro?'Distribuição indisponível.':'Aguardando sincronização…';return;}
+    const counts=Object.entries(nomesMotoboys).map(([id,m])=>{const ds=lista.filter(e=>String(e.motoboy)===id);return {id,nome:m.nome,cor:m.cor,p:ds.filter(e=>e.status==='Pendente').length,r:ds.filter(e=>e.status==='Na Rota').length};});
     const max=Math.max(1,...counts.map(m=>m.p+m.r));
     $('controle-distribuicao').innerHTML=counts.map(m=>`<div class="controle-driver"><div class="controle-driver-top"><span><i style="background:${m.cor}"></i>${escaparHTML(m.nome)}${GRSAlmoco.ativa(m.id)?" · Almoço":""}</span><strong>${m.p+m.r}</strong></div><div class="controle-driver-track" aria-label="${m.p} pendentes, ${m.r} em rota"><span class="driver-p" style="width:${m.p/max*100}%"></span><span class="driver-r" style="width:${m.r/max*100}%"></span></div><small>${m.p} pendente(s) <span>•</span> ${m.r} em rota</small></div>`).join('');
   }
@@ -97,7 +100,7 @@
     if(assinatura!==ultimaListaEspera)renderizar();
   }
   function renderizar(){
-    const c=$('lista-admin'),scroll=c.scrollTop;const base=baseDia(),lista=filtradas();
+    const c=$('lista-admin'),scroll=c.scrollTop;const base=baseDia(),lista=filtradas(base);
     atualizarOpcoes(base,lista);atualizarSelecao(lista);
     document.querySelectorAll('[data-count]').forEach(el=>el.textContent=recebeu&&!erro?(el.dataset.count?base.filter(e=>correspondeStatus(e,el.dataset.count,GRSSLA.agora())).length:base.length):'—');
     atualizarContadorEspera(base);
@@ -145,7 +148,7 @@
     function mostrarFiltros(v){filtros.hidden=!v;btnFiltros.setAttribute('aria-expanded',String(v));}
     btnFiltros.onclick=()=>mostrarFiltros(filtros.hidden);
     $('controle-abrir-ordem').onclick=()=>{mostrarFiltros(true);$('controle-ordem').focus();};
-    $('controle-abrir-distribuicao').onclick=()=>{$('controle-distribuicao-modal').showModal();};
+    $('controle-abrir-distribuicao').onclick=()=>{renderizarDistribuicao();$('controle-distribuicao-modal').showModal();};
     $('controle-limpar').onclick=()=>{['controle-busca','controle-filtro-motoboy','controle-filtro-status'].forEach(id=>$(id).value='');$('controle-ordem').value='recentes';$('filtro-data-admin').value=hojeISO();alterar();};
     $('controle-selecao').onclick=()=>{if(lote)return;selecionando=!selecionando;selecionadas.clear();renderizar();};
     $('controle-todos').onchange=ev=>{selecionadas.clear();if(ev.target.checked)filtradas().filter(e=>e.status==='Pendente').forEach(e=>selecionadas.add(key(e)));renderizar();};

@@ -199,7 +199,6 @@ function atualizarNomesMotoboysUI() {
   const selects = [
     ["motoboy", false],
     ["moto-editar-motoboy", true],
-    ["abastecimento-motoboy", false],
     ["ocorrencia-motoboy", false]
   ];
 
@@ -1465,54 +1464,6 @@ async function salvarEdicaoMoto() {
   exibirToastConfirmacao("✅ Moto atualizada!");
 }
 
-function abrirModalAbastecimento(index=-1) {
-  const m=motos[index];
-  const reserva=ehMotoReserva(m);
-  elemento("abastecimento-card-index").value=index;
-  elemento("abastecimento-data").value=hojeISO();
-  elemento("abastecimento-valor").value="";
-  elemento("abastecimento-litros").value="";
-  elemento("abastecimento-observacao").value="";
-  elemento("abastecimento-grupo-motoboy").classList.toggle("d-none",reserva);
-  elemento("abastecimento-grupo-placa").classList.toggle("d-none",!reserva);
-  if(reserva){
-    elemento("abastecimento-placa").value=m.placa;
-    elemento("abastecimento-aviso").textContent="O abastecimento da moto reserva é vinculado à placa dela, não a um motoboy.";
-  }else{
-    elemento("abastecimento-motoboy").innerHTML=opcoesMotoboysHTML(false,m?m.motoboyId:"");
-    elemento("abastecimento-motoboy").value=m?m.motoboyId:"";
-    elemento("abastecimento-aviso").textContent="O abastecimento será vinculado ao motoboy escolhido.";
-  }
-  const ult=m?obterAbastecimentosMoto(m)[0]:null;
-  elemento("abastecimento-km").value=ult?.km||"";
-  bootstrap.Modal.getOrCreateInstance(elemento("modalAbastecimento")).show();
-}
-
-async function salvarAbastecimento() {
-  const m=motos[numeroSeguro(valorElemento("abastecimento-card-index"),-1)];
-  const reserva=ehMotoReserva(m);
-  const valor=numeroSeguro(valorElemento("abastecimento-valor"));
-  const litros=numeroSeguro(valorElemento("abastecimento-litros"));
-  const km=numeroSeguro(valorElemento("abastecimento-km"));
-  let vinculo;
-  if(reserva){
-    vinculo={motoboyId:"reserva",motoboyNome:"Moto reserva",placa:normalizarPlaca(m.placa)};
-  }else{
-    const motoboyId=valorElemento("abastecimento-motoboy");
-    if(!nomesMotoboys[motoboyId])return alert("Selecione o motoboy.");
-    vinculo={motoboyId,motoboyNome:nomeMotoboy(motoboyId)};
-  }
-  if(valor<=0||litros<=0||km<=0)return alert("Preencha valor, litros e KM corretamente.");
-  const ref=dbRefMotoLancamentos.push();
-  await ref.set({
-    id:ref.key,tipo:"combustivel",...vinculo,
-    data:valorElemento("abastecimento-data")||hojeISO(),valor,litros,km,
-    observacao:valorElemento("abastecimento-observacao").trim(),origem:"manual",criado_em:new Date().toISOString()
-  });
-  bootstrap.Modal.getOrCreateInstance(elemento("modalAbastecimento")).hide();
-  exibirToastConfirmacao("✅ Abastecimento salvo!");
-}
-
 function abrirModalManutencao(index=-1) {
   const m=motos[index];
   elemento("manutencao-card-index").value=index;
@@ -1539,48 +1490,6 @@ async function salvarManutencao() {
   });
   bootstrap.Modal.getOrCreateInstance(elemento("modalManutencao")).hide();
   exibirToastConfirmacao("✅ Manutenção salva!");
-}
-
-function cardHistorico(item,tipo,rotulo) {
-  const card=document.createElement("div");
-  card.className="card shadow-sm border-0";
-  card.innerHTML=`<div class="card-body py-2 px-3 d-flex justify-content-between gap-3">
-    <div><div class="fw-bold ${tipo==="combustivel"?"text-success":"text-warning"}">${tipo==="combustivel"?"⛽":"🔧"} ${formatarDataCompleta(item.data)}</div>
-    <div><strong>${escaparHTML(rotulo)}</strong> | ${formatarMoeda(item.valor)}</div>
-    <small class="text-muted">${tipo==="combustivel"?`Litros: ${numeroSeguro(item.litros).toLocaleString("pt-BR")} | KM: ${numeroSeguro(item.km).toLocaleString("pt-BR")}`:
-      `KM: ${numeroSeguro(item.km).toLocaleString("pt-BR")}`}</small>
-    ${item.observacao?`<div class="small text-muted">${escaparHTML(item.observacao)}</div>`:""}</div>
-    <button class="btn btn-sm btn-outline-danger">🗑️ Excluir</button></div>`;
-  card.querySelector("button").onclick=()=>excluirLancamentoMoto(item.firebaseKey||item.id);
-  return card;
-}
-
-function abrirHistoricoCombustivel(index) {
-  const m=motos[index],c=elemento("lista-historico-combustivel"),nome=nomeVinculo(m);
-  elemento("titulo-historico-combustivel").textContent=`Histórico de abastecimentos - ${nome}`;
-  c.innerHTML="";
-  const lista=obterAbastecimentosMoto(m,valorElemento("filtro-mes-motos"));
-  if(!lista.length)c.innerHTML=`<div class="text-center text-muted py-4">Nenhum abastecimento encontrado.</div>`;
-  lista.forEach(x=>c.appendChild(cardHistorico(x,"combustivel",x.motoboyNome||nome)));
-  bootstrap.Modal.getOrCreateInstance(elemento("modalHistoricoCombustivel")).show();
-}
-
-function abrirHistoricoManutencao(index) {
-  const m=motos[index],c=elemento("lista-historico-manutencao");
-  elemento("titulo-historico-manutencao").textContent=`Histórico de manutenções - ${m.placa}`;
-  c.innerHTML="";
-  const lista=obterManutencoes(m.placa,valorElemento("filtro-mes-motos"));
-  if(!lista.length)c.innerHTML=`<div class="text-center text-muted py-4">Nenhuma manutenção encontrada.</div>`;
-  lista.forEach(x=>c.appendChild(cardHistorico(x,"manutencao",x.descricao)));
-  bootstrap.Modal.getOrCreateInstance(elemento("modalHistoricoManutencao")).show();
-}
-
-async function excluirLancamentoMoto(key) {
-  if(!key||!confirm("Excluir este lançamento?"))return;
-  await db.ref(`moto_lancamentos/${key}`).remove();
-  bootstrap.Modal.getInstance(elemento("modalHistoricoCombustivel"))?.hide();
-  bootstrap.Modal.getInstance(elemento("modalHistoricoManutencao"))?.hide();
-  exibirToastConfirmacao("✅ Lançamento excluído!");
 }
 
 /* ZONAS (KML) + MAPA DO ENDEREÇO */
@@ -1944,11 +1853,7 @@ async function obterDistanciaViariaKm(origem, destino) {
   }
 }
 
-async function atualizarDistanciaMapa(origemToken, destinoAtual) {
-  atualizarDistanciaMapaInfo("Distância até a farmácia: calculando...");
-  let farmacia;
-  try { farmacia = await obterPontoFarmaciaMapa(); }
-  catch { farmacia = null; }
+async function atualizarDistanciaMapa(origemToken, destinoAtual, farmacia) {
   if (origemToken !== tokenMapaDistancia || !destinoAtual || !pontoMapaAtual) return;
   if (!farmacia) {
     atualizarDistanciaMapaInfo("Distância até a farmácia indisponível");
@@ -2006,17 +1911,20 @@ async function desenharMapaEndereco() {
   marcadorFarmaciaMapa = null;
   mapaLeaflet.setView([lat, lon], 17);
   atualizarDistanciaMapaInfo("Distância até a farmácia: calculando...");
+  let farmacia = null;
+  try { farmacia = await obterPontoFarmaciaMapa(); } catch {}
+  if (meuToken !== tokenMapaDistancia) return;
   try {
-    const farmacia = await obterPontoFarmaciaMapa();
-    if (meuToken !== tokenMapaDistancia || !farmacia) return;
-    marcadorFarmaciaMapa = L.marker([farmacia.lat, farmacia.lon], { icon: iconePinFarmaciaMapa(), keyboard: false, zIndexOffset: -200 }).addTo(mapaLeaflet);
-    marcadorFarmaciaMapa.bindTooltip("Farmácia", { sticky: true, direction: "top" });
-    const bounds = L.latLngBounds([[lat, lon], [farmacia.lat, farmacia.lon]]);
-    if (bounds.isValid()) {
-      mapaLeaflet.fitBounds(bounds, { padding: [36, 36], maxZoom: 15 });
+    if (farmacia) {
+      marcadorFarmaciaMapa = L.marker([farmacia.lat, farmacia.lon], { icon: iconePinFarmaciaMapa(), keyboard: false, zIndexOffset: -200 }).addTo(mapaLeaflet);
+      marcadorFarmaciaMapa.bindTooltip("Farmácia", { sticky: true, direction: "top" });
+      const bounds = L.latLngBounds([[lat, lon], [farmacia.lat, farmacia.lon]]);
+      if (bounds.isValid()) {
+        mapaLeaflet.fitBounds(bounds, { padding: [36, 36], maxZoom: 15 });
+      }
     }
   } catch {}
-  atualizarDistanciaMapa(meuToken, destinoAtual);
+  await atualizarDistanciaMapa(meuToken, destinoAtual, farmacia);
 }
 
 function centralizarMapaEndereco() {
@@ -2157,30 +2065,6 @@ function exportarDavsAbertasXLSX() {
   }catch(e){alert(e.message);}});
 }
 
-window.processarImportacaoExcel=function(){
-  const input=elemento("arquivo-excel-import"),status=elemento("status-importacao");
-  if(!input.files.length)return alert("Selecione um arquivo.");
-  const arquivo=input.files[0];
-  return GRSPerformance.exclusive('importar',async()=>{
-    status.textContent="⏳ Importando entregas...";
-    try{
-      await GRSPerformance.xlsx();
-      const wb=XLSX.read(new Uint8Array(await arquivo.arrayBuffer()),{type:"array",cellDates:true});
-      const linhas=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1});
-      let total=0;
-      for(let i=0;i<linhas.length;i++){
-        const l=linhas[i];if(!l?.length)continue;
-        await dbRefEntregas.push().set({id:Date.now()+i,dav:textoSeguro(l[0],"-"),vendedor:textoSeguro(l[1],"Geral"),
-          cliente:textoSeguro(l[2],"Não informado"),endereco:textoSeguro(l[3],"-"),valor:numeroSeguro(l[4]).toFixed(2),
-          pagamento:textoSeguro(l[5],"Dinheiro"),motoboy:String(l[6]||"1"),status:"Entregue",data_lancamento:hojeISO(),
-          hora_entrada:"08:00",hora_na_rota:"08:30",hora_conclusao:"09:00",observacoes:"Importado de Excel",
-          motivo_nao_entrega:"",conferida:false,status_conferencia:"Em Aberto"});total++;
-      }
-      status.textContent=`✅ ${total} entregas importadas!`;if(input.files[0]===arquivo)input.value="";
-    }catch(erro){status.textContent=`❌ ${erro.message}`;}
-  });
-};
-
 /* EVENTOS */
 document.addEventListener("keydown",e=>{
   if(new URLSearchParams(location.search).get("view")!=="conferencia"||e.target.matches("input,textarea,select"))return;
@@ -2231,9 +2115,7 @@ Object.assign(window,{
   renderizarListas,renderizarOcorrencias,renderizarDavsAbertas,exportarXLSX,exportarDavsAbertasXLSX,checarAvisosCliente,capitalizarInput,filtrarVendedores,
   selecionarVendedor,navegarSugestoesVendedor,adicionarVendedor,removerVendedor,
   identificarMotoboyAutomatico,executarConferencia,selecionarLinhaConferencia,
-  editarMoto,salvarEdicaoMoto,abrirModalAbastecimento,salvarAbastecimento,
-  abrirModalManutencao,salvarManutencao,abrirHistoricoCombustivel,
-  abrirHistoricoManutencao,excluirLancamentoMoto,exibirToastConfirmacao,
+  editarMoto,salvarEdicaoMoto,abrirModalManutencao,salvarManutencao,exibirToastConfirmacao,
   salvarNomesMotoboys,buscarEnderecoNoMapa,importarKMLZonas,restaurarZonasPadrao,
   centralizarMapaEndereco,verTodasZonasMapa,salvarFundoMapa
 });
