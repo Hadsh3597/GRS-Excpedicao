@@ -11,7 +11,7 @@
  const ativa=(v,id)=>lista(v,id).find(x=>x.status==='aberta');
  const validaId=id=>['1','2','3','4'].includes(String(id));
  const antiga=(v,now)=>v?.status==='aberta'&&/^\d{4}-\d{2}-\d{2}$/.test(v.data||'')&&v.data<dia(now)&&ts(v.timestamp_saida)&&dia(v.timestamp_saida)<dia(now);
- function elegivel(e,id,data,viagens){return !!e&&String(e.motoboy)===String(id)&&e.status==='Pendente'&&!H.conferida(e)&&(!e.viagem_atual_id||viagens?.[e.viagem_atual_id]?.status!=='aberta')&&(dataEntrega(e)===data||H.retornoPendente(e));}
+ function elegivel(e,id,data,viagens){return !!e&&String(e.motoboy)===String(id)&&e.status==='Pendente'&&!H.conferida(e)&&(!e.viagem_atual_id||viagens?.[e.viagem_atual_id]?.status!=='aberta')&&(dataEntrega(e)===data||H.pendenciaProtegida(e));}
  // Fechamento administrativo: não inventar retorno físico nem duração.
  function encerrarAntigasModelo(raiz,{stamp,now,eventKey,nomes}){
    if(!raiz||!eventKey)return {erro:'Dados não disponíveis.'};
@@ -20,7 +20,7 @@
      if(!antiga(v,now))continue;
      const resultados={};
      // Uma tentativa de hoje indevidamente vinculada exige revisão manual.
-     if(entries(v.entregas).some(([k,m])=>{const e=entregas[k];return e&&e.viagem_atual_id===chave&&String(e.motoboy)===String(v.motoboy)&&H.tentativa(e)===m.tentativa&&['Pendente','Na Rota'].includes(e.status)&&!H.retornoPendente(e)&&!H.podeEncerrarAutomaticamente(e,now);}))continue;
+     if(entries(v.entregas).some(([k,m])=>{const e=entregas[k];return e&&e.viagem_atual_id===chave&&String(e.motoboy)===String(v.motoboy)&&H.tentativa(e)===m.tentativa&&['Pendente','Na Rota'].includes(e.status)&&!H.pendenciaProtegida(e)&&!H.podeEncerrarAutomaticamente(e,now);}))continue;
      for(const [k,m] of entries(v.entregas)){
        let e=entregas[k];
        if(!e||e.viagem_atual_id!==chave||String(e.motoboy)!==String(v.motoboy)||H.tentativa(e)!==m.tentativa){resultados[k]={status:'Retirada da viagem'};continue;}
@@ -133,7 +133,7 @@
      let n=e.status==='Na Rota'?H.mudar(e,e,'voltar',nomesOpts(nomes,{cancelamento:true}),eventKey+'_voltar',stamp,now):{...e};
      if(!n)return {erro:'Não foi possível liberar uma entrega. Nenhuma alteração foi gravada.'};
      n=H.anotar(n,eventKey+'_viagem_cancelada',stamp,{tipo:'viagem_cancelada',viagem_id:chave,numero_saida:v.numero_saida,motoboy:String(id),nome:String(nomes[id]||'')});
-     delete n.viagem_atual_id;n.retorno_pendente=e.data_retomada||H.retornoPendente(e)?stamp:false;
+     delete n.viagem_atual_id;n.retorno_pendente=e.data_retomada||H.pendenciaProtegida(e)?stamp:false;
      entregas[k]=n;resultados[k]={status:'Pendente',motivo:'Saída cancelada antes da partida'};
    }
    return {dados:{...raiz,entregas,viagens:{...(raiz.viagens||{}),[chave]:{...v,status:'cancelada',timestamp_cancelamento:stamp,resultados}}}};

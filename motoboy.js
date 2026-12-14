@@ -2,10 +2,12 @@
 const $=id=>document.getElementById(id);
 if(!window.GRSPortalLocal||!window.GRSHistorico||!window.GRSRotas){$('offline-boot').hidden=false;$('login-form').querySelector('button[type=submit]').disabled=true;}else{
 const R=window.GRSRotas;
+let searchTimer;
 let entregas=[],logged=false,epoch=0,loading=false,selection=null,pending=false,toastTimer;
 const norm=v=>String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fmt=v=>{const n=Number(String(v).replace(',','.'));return String(v).trim()&&Number.isFinite(n)?n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}):'Valor não informado'};
+const moedaPortal=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
+const fmt=v=>{const n=Number(String(v).replace(',','.'));return String(v).trim()&&Number.isFinite(n)?moedaPortal.format(n):'Valor não informado'};
 const P=window.GRSPortalLocal,H=window.GRSHistorico,STORE='grs_portal_operacional_v1';
 let session=null,names={},codes={},raw={},listen=false,connected=false,firstReady=false;
 const fail=(status,message)=>Object.assign(Error(message),{status});
@@ -48,7 +50,7 @@ list.addEventListener('keydown',e=>{if(!['ArrowUp','ArrowDown'].includes(e.key)|
 $('login-form').addEventListener('submit',async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;$('login-error').textContent='';try{await api('/login',{login:$('user').value,senha:$('pass').value});$('pass').value='';epoch++;const current=epoch;const data=await api('/entregas');if(current===epoch)routeView(data);}catch(err){$('login-error').textContent=err.message;}finally{b.disabled=false;}});
 $('show-password').onclick=()=>{const v=$('pass').type==='password';$('pass').type=v?'text':'password';$('show-password').textContent=v?'Ocultar':'Mostrar';};
 $('logout').onclick=async()=>{try{await api('/logout',{});loginView();}catch(e){$('route-error').textContent='Não foi possível encerrar a sessão. Tente novamente.';}};
-$('refresh').onclick=()=>refresh();$('search').oninput=render;
+$('refresh').onclick=()=>refresh();$('search').oninput=()=>{clearTimeout(searchTimer);searchTimer=setTimeout(render,150);};
 $('list').addEventListener('click',e=>{const b=e.target.closest('button[data-key]');if(!b||pending)return;const row=entregas.find(x=>x.key===b.dataset.key);if(!row)return;selection={row,acao:b.dataset.action};$('dialog-title').textContent=b.dataset.action==='entregue'?'Confirmar entrega?':'Registrar não entrega';$('dialog-client').textContent='DAV #'+row.dav+' · '+row.cliente;$('reason-box').hidden=b.dataset.action==='entregue';$('reason').value='';$('details').value='';$('finish-error').textContent='';$('confirm-dialog').showModal();});
 $('cancel-finish').onclick=()=>{if(!pending)$('confirm-dialog').close()};$('confirm-dialog').addEventListener('cancel',e=>{if(pending)e.preventDefault()});
 $('finish-form').addEventListener('submit',async e=>{e.preventDefault();if(!selection||pending)return;const {row,acao}=selection;const reason=$('reason').value,details=$('details').value.trim();if(acao==='nao_entregue'&&(!reason||(reason==='Outro'&&!details))){$('finish-error').textContent='Informe o motivo.';return;}pending=true;$('confirm-finish').disabled=true;$('cancel-finish').disabled=true;const current=epoch;try{await api('/finalizar',{key:row.key,version:row.version,acao,motivo:acao==='nao_entregue'?[reason,details].filter(Boolean).join(' · '):'',motivoSelecionado:acao==='nao_entregue'?reason:'',observacao:acao==='nao_entregue'?details:''});if(current!==epoch)return;$('confirm-dialog').close();entregas=entregas.filter(x=>x.key!==row.key);saveOrder();render();$('toast').textContent='Entrega atualizada!';$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,3000);await refresh();}catch(err){if(current!==epoch)return;if(err.status===401)loginView('Sua sessão terminou. Entre novamente.');else{$('finish-error').textContent=err.message;if(err.status===409)await refresh();}}finally{pending=false;$('confirm-finish').disabled=false;$('cancel-finish').disabled=false;}});

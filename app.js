@@ -137,7 +137,7 @@ function getHoraAtual() {
 }
 
 function formatarMoeda(valor) {
-  return numeroSeguro(valor).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  return GRSPerformance.moeda.format(numeroSeguro(valor));
 }
 
 function formatarDataCompleta(data) {
@@ -320,27 +320,27 @@ function iniciarListenersFirebase() {
     carregouEntregas = true;
     leituraEntregasValida = true;
     GRSControle.leituraOK();
-    renderizarListas();
+    atualizarModuloGRS("entregas");
     GRSSLA.atualizarModal();
     agendarNotificacoesEntregas();
-  }, erro => { carregouEntregas = true; leituraEntregasValida = false; console.error(erro); GRSControle.erroLeitura(erro); renderizarListas(); });
+  }, erro => { carregouEntregas = true; leituraEntregasValida = false; console.error(erro); GRSControle.erroLeitura(erro); atualizarModuloGRS("entregas"); });
 
   dbRefAvisos.on("value", snap => {
     window.avisosGlobais = converterSnapshot(snap).sort((a,b) => numeroSeguro(b.id)-numeroSeguro(a.id));
     carregouAvisos = true;
-    renderizarListas();
+    atualizarModuloGRS("avisos");
   }, erro => { carregouAvisos = true; console.error(erro); });
 
   dbRefOcorrencias.on("value", snap => {
     window.ocorrenciasGlobais = converterSnapshot(snap).sort((a,b) => numeroSeguro(b.id)-numeroSeguro(a.id));
     carregouOcorrencias = true;
-    renderizarListas();
+    atualizarModuloGRS("ocorrencias");
   }, erro => { carregouOcorrencias = true; console.error(erro); });
 
   dbRefDavsAbertas.on("value", snap => {
     window.davsAbertasGlobais = converterSnapshot(snap).sort((a,b) => numeroSeguro(b.id)-numeroSeguro(a.id));
     carregouDavsAbertas = true;
-    renderizarListas();
+    atualizarModuloGRS("davs-abertas");
   }, erro => { carregouDavsAbertas = true; console.error(erro); });
 
   dbRefMotos.on("value", snap => {
@@ -353,13 +353,13 @@ function iniciarListenersFirebase() {
       motos = criarMotosPadrao();
       dbRefMotos.set(motosParaObjeto()).catch(console.error);
     }
-    renderizarListas();
+    atualizarModuloGRS("motos");
   }, erro => { carregouMotos = true; console.error(erro); });
 
   dbRefMotoLancamentos.on("value", snap => {
     window.motoLancamentosGlobais = converterSnapshot(snap);
     carregouLancamentos = true;
-    renderizarListas();
+    atualizarModuloGRS("motos");
   }, erro => { carregouLancamentos = true; console.error(erro); });
 }
 
@@ -578,7 +578,7 @@ function criarCardEntrega(entrega, permitirTroca, painelAdmin) {
   card.innerHTML=`<div class="controle-card-body">
     <div class="controle-card-top"><div class="controle-card-ident"><span class="controle-dav">#${t(entrega.dav)} · ${t(entrega.hora_reenvio||entrega.hora_entrada)}</span>${GRSHistorico.tentativa(entrega)>1?`<span class="controle-tentativa">${GRSHistorico.tentativa(entrega)}ª tentativa</span>`:''}</div><span class="controle-status status-${pausa?'almoco':classes[entrega.status]||'outro'}">${pausa?'Entregador em almoço':t(entrega.status)}</span></div>
     <div class="controle-card-main"><div class="controle-cliente"><strong>${t(entrega.cliente)}</strong><div class="controle-endereco">${t(entrega.endereco)}<button type="button" class="btn-copiar-entrega" onclick='copiarDadosEntrega(${idJS},this)' title="Copiar cliente, endereço e vendedor" aria-label="Copiar dados">${ICONE_COPIAR}</button></div><small class="grs-motoboy-vendedor">Vendedor: ${t(entrega.vendedor)}</small></div><div class="controle-card-preco"><strong class="controle-card-money">${formatarMoeda(entrega.valor)}</strong><div class="controle-card-pay">${t(entrega.pagamento)}</div></div></div>
-    ${GRSHistorico.retornoPendente(entrega)?'<div class="controle-card-obs falha"><b>Retornou à farmácia · aguardando nova saída</b></div>':''}${entrega.observacoes?`<div class="controle-card-obs"><b>Obs.</b> ${t(entrega.observacoes)}</div>`:''}${entrega.status==='Não Entregue'?`<div class="controle-card-obs falha"><b>Motivo:</b> ${t(entrega.motivo_nao_entrega)}</div>`:''}
+    ${entrega.observacoes?`<div class="controle-card-obs"><b>Obs.</b> ${t(entrega.observacoes)}</div>`:''}${entrega.status==='Não Entregue'?`<div class="controle-card-obs falha"><b>Motivo:</b> ${t(entrega.motivo_nao_entrega)}</div>`:''}
     <div class="controle-card-footer"><div class="controle-horas grs-motoboy-horas"><span>Cadastro ${t(entrega.hora_reenvio||entrega.hora_entrada)}</span><span>Saída ${t(entrega.hora_na_rota)}</span><span>Conclusão ${t(entrega.hora_conclusao)}</span></div><div class="controle-card-actions">${acao}<button type="button" class="btn btn-sm btn-outline-secondary controle-detalhes">Detalhes</button><div class="dropdown"><button type="button" class="btn btn-sm btn-outline-secondary controle-mais" data-bs-toggle="dropdown" aria-label="Mais ações">⋯</button><div class="dropdown-menu dropdown-menu-end controle-card-menu">${voltar?`<div>${voltar}</div>`:''}${resolver?`<div>${resolver}</div>`:''}<div><button type="button" onclick='removerEntrega(${idJS})' class="btn btn-sm btn-outline-danger">Excluir entrega</button></div></div></div></div></div>
   </div>`;
   card.querySelector('.controle-detalhes').onclick=()=>abrirDetalhesEntrega(entrega);
@@ -602,9 +602,9 @@ function renderizarListaMotoboy(id) {
   const lista=filtrarEntregasMotoboy(id);
   const total=window.entregasGlobais.filter(e=>String(e.motoboy)===String(id)&&entregaVisivelNaData(e,valorElemento('filtro-data-motoboy'))).length;
   elemento('motoboy-resultados').textContent=carregouEntregas?`${lista.length} de ${total} entrega(s)`:'Carregando entregas…';
-  c.replaceChildren();
   if(!lista.length){c.innerHTML='<div class="grs-motoboy-vazio text-center text-muted py-5">Nenhuma entrega encontrada.</div>';return;}
-  const frag=document.createDocumentFragment();lista.forEach(e=>frag.appendChild(criarCardEntrega(e,false,false)));c.appendChild(frag);
+  const nomes=JSON.stringify(nomesMotoboys);
+  GRSPerformance.cards(c,lista,e=>e.firebaseKey||e.id,e=>JSON.stringify([e,nomes,GRSAlmoco.pausada(e)]),e=>criarCardEntrega(e,false,false));
 }
 
 /* ALMOÇO - controle exclusivo das abas administrativas dos entregadores. */
@@ -2057,16 +2057,15 @@ async function buscarEnderecoNoMapa(idInput = "endereco", btn = null) {
     campo?.focus();
     return;
   }
-  if (!window.L) {
-    exibirToastConfirmacao("❌ A biblioteca do mapa não carregou. Verifique a internet e recarregue a página.");
-    return;
-  }
   const textoOriginal = btn?.textContent;
   if (btn) { btn.disabled = true; btn.textContent = "⏳"; }
   try {
-    const ponto = await geocodificarEnderecoMapa(endereco);
+    const [,ponto] = await Promise.all([GRSPerformance.leaflet(),geocodificarEnderecoMapa(endereco)]);
+    if ((campo?.value || '').trim()!==endereco) return;
     if (!ponto) { exibirToastConfirmacao("❌ Endereço não localizado no mapa."); return; }
     mostrarModalMapa(endereco, ponto);
+  } catch(erro) {
+    exibirToastConfirmacao("❌ Não foi possível carregar o mapa. Tente novamente.");
   } finally {
     if (btn) { btn.disabled = false; btn.textContent = textoOriginal; }
   }
@@ -2087,6 +2086,20 @@ function inicializarTema() {
 }
 
 /* NAVEGAÇÃO */
+function atualizarModuloGRS(modulo){
+ const p=new URLSearchParams(location.search),v=p.get('view'),m=p.get('m');
+ if(modulo==='entregas'){
+   if(v==='conferencia')return renderizarConferencia();
+   if(['motos','avisos','ocorrencias','davs-abertas'].includes(v))return;
+   if(m)return renderizarListaMotoboy(m);
+   return renderizarListaAdmin();
+ }
+ if(v!==modulo)return;
+ if(v==='avisos')return renderizarAvisos();
+ if(v==='ocorrencias')return renderizarOcorrencias();
+ if(v==='motos')return renderizarMotos();
+ if(v==='davs-abertas')return renderizarDavsAbertas();
+}
 function renderizarListas() {
   const p=new URLSearchParams(location.search);
   const view=p.get("view"),motoboy=p.get("m");
@@ -2111,7 +2124,6 @@ function inicializarNavegacao() {
 
 /* XLSX */
 function exportarXLSX() {
-  if(!window.XLSX)return GRSControle.aviso("Exportação indisponível","Biblioteca XLSX não carregada.");
   const p=new URLSearchParams(location.search),motoboy=p.get("m");
   const filtro=motoboy?valorElemento("filtro-data-motoboy"):valorElemento("filtro-data-admin");
   const lista=motoboy?filtrarEntregasMotoboy(motoboy):GRSControle.filtradas();
@@ -2119,12 +2131,14 @@ function exportarXLSX() {
   const dados=lista.map(e=>({"Data":obterDataEntregaISO(e),"Data da operação":dataOperacaoEntrega(e),"Tentativas":GRSHistorico.tentativa(e),"DAV":e.dav,"Vendedor":e.vendedor,"Cliente":e.cliente,
     "Endereço":e.endereco,"Valor":numeroSeguro(e.valor),"Pagamento":e.pagamento,
     "Motoboy":nomeMotoboy(e.motoboy),"Status":e.status,"Observações":e.observacoes||""}));
-  const ws=XLSX.utils.json_to_sheet(dados),wb=XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb,ws,"Entregas");XLSX.writeFile(wb,`GRS_Entregas_${filtro||"todas"}.xlsx`);
+  return GRSPerformance.exclusive('exportar-entregas',async()=>{
+    try{await GRSPerformance.xlsx();const ws=XLSX.utils.json_to_sheet(dados),wb=XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb,ws,"Entregas");XLSX.writeFile(wb,`GRS_Entregas_${filtro||"todas"}.xlsx`);}
+    catch(e){GRSControle.aviso('Exportação indisponível',e.message);}
+  });
 }
 
 function exportarDavsAbertasXLSX() {
-  if(!window.XLSX)return alert("Biblioteca XLSX não carregada.");
   const lista=davsAbertasFiltradas();
   if(!lista.length)return alert("Não há DAV's abertas para exportar.");
   const textoSituacao=s=>SITUACOES_DAV[s]||"Sem Situação";
@@ -2134,19 +2148,24 @@ function exportarDavsAbertasXLSX() {
   const dados=lista.map(d=>({"Comanda":textoSeguro(d.comanda),"Cliente":textoSeguro(d.cliente),
     "Operador":textoSeguro(d.vendedor),"Situação":textoSituacao(d.situacao),
     "Data":formatarDataCompleta(d.data),"Valor R$":numeroSeguro(d.valor)}));
+  const diaExportacao=hojeISO();
+  return GRSPerformance.exclusive('exportar-davs',async()=>{try{await GRSPerformance.xlsx();
   const ws=XLSX.utils.json_to_sheet(dados),wb=XLSX.utils.book_new();
   ws["!cols"]=[{wch:10},{wch:32},{wch:16},{wch:26},{wch:12},{wch:12}];
   XLSX.utils.book_append_sheet(wb,ws,"DAVs Abertas");
-  XLSX.writeFile(wb,`GRS_DAVs_Abertas_${sufixoFiltro?`${sufixoFiltro}_`:""}${hojeISO()}.xlsx`);
+  XLSX.writeFile(wb,`GRS_DAVs_Abertas_${sufixoFiltro?`${sufixoFiltro}_`:""}${diaExportacao}.xlsx`);
+  }catch(e){alert(e.message);}});
 }
 
 window.processarImportacaoExcel=function(){
   const input=elemento("arquivo-excel-import"),status=elemento("status-importacao");
   if(!input.files.length)return alert("Selecione um arquivo.");
-  const reader=new FileReader();status.textContent="⏳ Importando entregas...";
-  reader.onload=async ev=>{
+  const arquivo=input.files[0];
+  return GRSPerformance.exclusive('importar',async()=>{
+    status.textContent="⏳ Importando entregas...";
     try{
-      const wb=XLSX.read(new Uint8Array(ev.target.result),{type:"array",cellDates:true});
+      await GRSPerformance.xlsx();
+      const wb=XLSX.read(new Uint8Array(await arquivo.arrayBuffer()),{type:"array",cellDates:true});
       const linhas=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1});
       let total=0;
       for(let i=0;i<linhas.length;i++){
@@ -2157,10 +2176,9 @@ window.processarImportacaoExcel=function(){
           hora_entrada:"08:00",hora_na_rota:"08:30",hora_conclusao:"09:00",observacoes:"Importado de Excel",
           motivo_nao_entrega:"",conferida:false,status_conferencia:"Em Aberto"});total++;
       }
-      status.textContent=`✅ ${total} entregas importadas!`;input.value="";
+      status.textContent=`✅ ${total} entregas importadas!`;if(input.files[0]===arquivo)input.value="";
     }catch(erro){status.textContent=`❌ ${erro.message}`;}
-  };
-  reader.readAsArrayBuffer(input.files[0]);
+  });
 };
 
 /* EVENTOS */

@@ -11,7 +11,7 @@
  const dataOperacao=(e,fallback='')=>e.data_retomada||dataISO(e.timestamp_reenvio)||fallback||e.data_lancamento||'';
  // Compatibilidade com retornos antigos: só inferir pendência quando o último
  // movimento da tentativa foi um retorno/correção para pendente.
- function retornoPendente(e){
+ function pendenciaProtegida(e){
    if(e?.status!=='Pendente')return false;
    if(e.retorno_pendente)return true;
    if(e.retorno_pendente===false)return false;
@@ -19,10 +19,27 @@
    const ultimo=[...ev].reverse().find(v=>['retorno_viagem','despacho','correcao','reenvio','viagem_cancelada','viagem_saida_atualizada','entregue','nao_entregue'].includes(v.tipo));
    return (ultimo?.tipo==='correcao'&&ultimo.novo==='Pendente'&&!ev.some(v=>v.tipo==='viagem_cancelada'&&v.timestamp===ultimo.timestamp))||(ultimo?.tipo==='retorno_viagem'&&ev.some(v=>v.tipo==='correcao'&&v.novo==='Pendente'));
  }
+ // Separar a fila de retornadas da proteção operacional na virada do dia.
+ // Registros antigos usavam retorno_pendente também para a correção manual.
+ function retornoPendente(e){
+   if(!pendenciaProtegida(e))return false;
+   const ev=eventos(e).filter(v=>tentativa(v)===tentativa(e));
+   for(let i=ev.length-1;i>=0;i--){
+     const v=ev[i];
+     if(v.tipo==='retorno_viagem')return true;
+     if(v.tipo!=='correcao'||v.novo!=='Pendente')continue;
+     if(v.origem==='manual')return false;
+     if(v.origem==='retorno_viagem')return true;
+     if(v.origem==='cancelamento'||ev.some(x=>x.tipo==='viagem_cancelada'&&x.timestamp===v.timestamp))continue;
+     return ev.some(x=>x.tipo==='retorno_viagem'&&x.timestamp===v.timestamp);
+   }
+   // Sem histórico suficiente, conservar a classificação antiga.
+   return true;
+ }
  function retornada(e){return retornoPendente(e)||(e?.status==='Não Entregue'&&!e.retorno_resolvido);}
  function retornoOrdem(e){return ts(e.retorno_pendente)||ts(e.retorno_falha)||ts(e.timestamp_conclusao)||ts([...eventos(e)].reverse().find(v=>v.tipo==='retorno_viagem')?.timestamp)||ordem(e);}
  function ordenarOperacao(a,b){return Number(retornada(b))-Number(retornada(a))||(retornada(a)&&retornada(b)?retornoOrdem(b)-retornoOrdem(a):ordenar(a,b));}
- function visivelNaData(e,data,hoje,original){return !data||dataOperacao(e,original)===data||(data===hoje&&(retornoPendente(e)||(e.status==='Não Entregue'&&!!e.retorno_falha&&!e.retorno_resolvido)));}
+ function visivelNaData(e,data,hoje,original){return !data||dataOperacao(e,original)===data||(data===hoje&&(pendenciaProtegida(e)||(e.status==='Não Entregue'&&!!e.retorno_falha&&!e.retorno_resolvido)));}
 
  // A data da tentativa atual é determinante; dados ausentes ou inválidos não
  // são encerrados. Uma correção manual posterior é respeitada nesta tentativa.
@@ -41,7 +58,7 @@
  }
  function podeEncerrarAutomaticamente(e,agora){
    if(!e||!['Pendente','Na Rota'].includes(e.status)||!ts(agora))return false;
-   if(retornoPendente(e)||Number(e.encerramento_automatico?.tentativa)===tentativa(e))return false;
+   if(pendenciaProtegida(e)||Number(e.encerramento_automatico?.tentativa)===tentativa(e))return false;
    const inicio=ts(e.timestamp_reenvio)||ts(e.timestamp_entrada);
    if(inicio&&inicio>agora)return false;
    // Se o cadastro tem um timestamp de hoje, não confiar numa data divergente antiga.
@@ -115,7 +132,7 @@
    const limparFim=()=>{d.hora_conclusao='';delete d.timestamp_conclusao;delete d.confirmacao_no_retorno;d.motivo_nao_entrega='';};
    const limparRota=()=>{d.hora_na_rota='';delete d.timestamp_rota;};
    if(acao==='despacho'&&atual.status==='Pendente'){
-     if(retornoPendente(atual))d.data_retomada=dataISO(agora);delete d.viagem_atual_id;delete d.retorno_pendente;delete d.retorno_falha;delete d.retorno_resolvido;
+     if(pendenciaProtegida(atual))d.data_retomada=dataISO(agora);delete d.viagem_atual_id;delete d.retorno_pendente;delete d.retorno_falha;delete d.retorno_resolvido;
      d.status='Na Rota';d.hora_na_rota=hora(agora);d.timestamp_rota=stamp;add('despacho',{...motorista(d.motoboy),...(opts.viagem?{viagem_id:opts.viagem.id,numero_saida:opts.viagem.numero}: {})});
    }else if((acao==='entregue'||acao==='nao_entregue')&&atual.status==='Na Rota'){
      if(acao==='nao_entregue'&&!String(opts.motivo||'').trim())return;
@@ -130,7 +147,7 @@
      d.observacoes=obs.includes(observacao)?obs:[obs,observacao].filter(Boolean).join('\n');
      add('entregue',{...motorista(d.motoboy),automatico:true,observacao,anterior:atual.status});
    }else if(acao==='voltar'&&atual.status!=='Pendente'){
-     d.status=terminal(atual)?'Na Rota':'Pendente';limparFim();delete d.retorno_falha;delete d.retorno_resolvido;if(d.status==='Pendente'){limparRota();delete d.viagem_atual_id;if(!opts.cancelamento)d.retorno_pendente=stamp;}add('correcao',{anterior:atual.status,novo:d.status});
+     d.status=terminal(atual)?'Na Rota':'Pendente';limparFim();delete d.retorno_falha;delete d.retorno_resolvido;if(d.status==='Pendente'){limparRota();delete d.viagem_atual_id;if(!opts.cancelamento)d.retorno_pendente=stamp;}add('correcao',{anterior:atual.status,novo:d.status,origem:opts.retorno?'retorno_viagem':opts.cancelamento?'cancelamento':'manual'});
    }else if(acao==='troca'&&atual.status!=='Entregue'&&String(opts.motoboy)!==String(atual.motoboy)){
      if(!['1','2','3','4'].includes(String(opts.motoboy)))return;
      d.motoboy=String(opts.motoboy);delete d.viagem_atual_id;add('troca',{anterior:String(atual.motoboy),nome_anterior:String(nomes[String(atual.motoboy)]||''),...motorista(d.motoboy)});
@@ -157,5 +174,5 @@
    d.historico=registrar(atual,key,stamp,l);return d;
  }
  function anotar(e,key,stamp,evento){return {...e,historico:registrar(e,key,stamp,[{...evento,tentativa:tentativa(e)}]),...(!e.historico||!Object.keys(e.historico).length?{historico_parcial:true}:{})};}
- root.GRSHistorico={retornoPendente,retornada,retornoOrdem,ordenarOperacao,visivelNaData,podeEncerrarAutomaticamente,anotar,tentativa,ordenar,dataOperacao,hora,inicioOriginal,eventos,novo,mudar,prepararEdicao,camposEdicao,conferida};
+ root.GRSHistorico={pendenciaProtegida,retornoPendente,retornada,retornoOrdem,ordenarOperacao,visivelNaData,podeEncerrarAutomaticamente,anotar,tentativa,ordenar,dataOperacao,hora,inicioOriginal,eventos,novo,mudar,prepararEdicao,camposEdicao,conferida};
 })(typeof window!=='undefined'?window:globalThis);
