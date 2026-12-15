@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -8,296 +9,420 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
   <script src="grs-performance.js?v=1"></script>
   <link rel="stylesheet" href="sla.css?v=5.2">
-  <script>try{if(localStorage.getItem('grs_tema')==='dark'){document.documentElement.dataset.theme='dark';document.documentElement.dataset.bsTheme='dark'}}catch(e){}</script>
+  <script>try { if (localStorage.getItem('grs_tema') === 'dark') { document.documentElement.dataset.theme = 'dark'; document.documentElement.dataset.bsTheme = 'dark' } } catch (e) { }</script>
   <link rel="stylesheet" href="paineis.css?v=6">
-  <style>.view-ocorrencias{display:none}.ocorrencia-card{border-left:4px solid var(--grs-accent)!important}.grs-sla-resumo{display:block}</style>
+  <style>
+    .view-ocorrencias {
+      display: none
+    }
+
+    .ocorrencia-card {
+      border-left: 4px solid var(--grs-accent) !important
+    }
+
+    .grs-sla-resumo {
+      display: block
+    }
+  </style>
   <link rel="stylesheet" href="assets/grs/marca.css?v=2">
 </head>
+
 <body class="grs-panel-page" data-loading="true">
-<div class="grs-wrap">
+  <div class="grs-wrap">
 
-  <div id="view-dashboard">
-    <header class="grs-top"><div class="grs-identity"><a href="https://grs.tec.br/hub" title="Voltar ao Hub"><img src="assets/grs/GRS-EXPED-NEW.png" alt="GRS Expedição"></a><div class="grs-title"><h1>Dashboard</h1><p>Acompanhamento de entregas em tempo real</p></div></div><div class="grs-actions"><span class="grs-sync" id="grs-sync" role="status">Conectando...</span><button class="grs-action" id="grs-tema" type="button" aria-label="Alternar tema">Tema</button><button class="grs-action" onclick="abrirTelaOcorrencias()">Ocorrências da semana</button><button class="grs-action primary" onclick="exportarXLSX()">Exportar todas · XLSX</button></div></header>
-    <section class="grs-section"><div class="grs-section-head"><h2>Visão da operação</h2><span id="kpi-filtro-atual" class="grs-hint" role="status" aria-live="polite">Exibindo: todas as situações</span></div><p class="grs-hint mb-2">Clique nos cartões de pedidos para filtrar. Clique novamente ou em Total de pedidos para limpar.</p><div class="grs-kpis"><div class="grs-kpi" style="--tone:var(--grs-brand)"><span class="grs-label">Valor entregue</span><span class="kpi-value" id="kpi-faturado">—</span><span class="grs-kpi-sub">Status entregue · filtro atual</span></div><button type="button" class="grs-kpi" style="--tone:var(--grs-text)" data-kpi-status="" aria-pressed="true" aria-controls="tabela-entregas"><span class="grs-label">Total de pedidos</span><span class="kpi-value" id="kpi-total">—</span><span class="grs-kpi-sub">Clique para filtrar</span></button><button type="button" class="grs-kpi" style="--tone:var(--grs-green)" data-kpi-status="Entregue" aria-pressed="false" aria-controls="tabela-entregas"><span class="grs-label">Entregues</span><span class="kpi-value" id="kpi-entregues">—</span><span class="grs-kpi-sub">Clique para filtrar</span></button><button type="button" class="grs-kpi" style="--tone:var(--grs-blue)" data-kpi-status="Na Rota" aria-pressed="false" aria-controls="tabela-entregas"><span class="grs-label">Em rota</span><span class="kpi-value" id="kpi-em-rota">—</span><span class="grs-kpi-sub">Clique para filtrar</span></button><button type="button" class="grs-kpi" style="--tone:var(--grs-amber)" data-kpi-status="Pendente" aria-pressed="false" aria-controls="tabela-entregas"><span class="grs-label">Pendentes</span><span class="kpi-value" id="kpi-pendentes">—</span><span class="grs-kpi-sub">Clique para filtrar</span></button><button type="button" class="grs-kpi" style="--tone:var(--grs-red)" data-kpi-status="Não Entregue" aria-pressed="false" aria-controls="tabela-entregas"><span class="grs-label">Não entregues</span><span class="kpi-value" id="kpi-recusados">—</span><span class="grs-kpi-sub">Clique para filtrar</span></button></div></section><section class="grs-panel grs-section"><div class="grs-filters"><div class="grs-field"><label for="filtro-busca">Buscar entrega</label><input type="text" id="filtro-busca" class="form-control" placeholder="Buscar por DAV ou Cliente..." oninput="GRSPerformance.debounce('dashboard',()=>filtrarETabela())"></div><div class="grs-field"><label for="filtro-data">Data da operação</label><input type="date" id="filtro-data" class="form-control" onchange="filtrarETabela()" title="Filtrar por Data"></div><div class="grs-field"><label for="filtro-vendedor">Vendedor</label><select id="filtro-vendedor" class="form-select" onchange="filtrarETabela()"><option value="">Todos os Vendedores</option></select></div><div class="grs-field"><label for="filtro-motoboy">Entregador</label><select id="filtro-motoboy" class="form-select" onchange="filtrarETabela()"><option value="">Todos os Motoboys</option></select></div><div class="grs-field"><label for="filtro-status">Situação</label><select id="filtro-status" class="form-select" onchange="filtrarETabela()"><option value="">Todos os Status</option><option value="Pendente">Pendente</option><option value="Na Rota">Na Rota</option><option value="Entregue">Entregue</option><option value="Não Entregue">Não Entregue</option><option value="Almoço">Em almoço (prazo pausado)</option></select></div><button class="grs-action" onclick="limparFiltros()">Limpar</button></div></section>
-<section class="grs-panel grs-section" id="resumo-sla" aria-label="Indicadores de prazo das entregas"><div class="grs-panel-header"><h2>Prazos das entregas</h2><span class="grs-hint">Indicadores do filtro atual</span></div><div class="grs-sla-grid"><span id="sla-kpi-cumprimento">Entregues no prazo original: —</span><span id="sla-kpi-media">Tempo médio de entrega: —</span><span id="sla-kpi-despacho">Espera até saída (última tentativa): —</span><span id="sla-kpi-atrasos">Prazo original vencido: —</span><span id="sla-kpi-criticas">Prazo original acabando: —</span></div></section>
-<div class="grs-workspace"><section class="grs-panel grs-table-panel"><div class="grs-panel-header"><div><h2>Entregas</h2><p class="grs-hint">Clique em uma linha para ver detalhes e histórico.</p></div><span id="total-registros" class="grs-count">Carregando...</span></div><div id="grs-db-notice" role="status" class="grs-notice px-3">Aguardando dados do Firebase...</div><div class="grs-table-scroll"><table class="table table-hover align-middle"><thead><tr><th>Data</th><th>DAV</th><th>Vendedor</th><th>Cliente / Endereço</th><th>Valor / Pgto</th><th>Motoboy</th><th>Status</th><th>Cadastro / Rota / Conclusão</th></tr></thead><tbody id="tabela-entregas"></tbody></table></div></section><aside class="grs-panel"><div class="grs-panel-header"><div><h2>Entregadores</h2><p class="grs-hint">Resumo do filtro atual</p></div></div><div class="grs-driver-grid" id="resumo-motoboys"></div></aside></div>
-  </div>
-
-  <div id="view-ocorrencias" class="view-ocorrencias">
-    <div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom flex-wrap gap-3">
-      <div>
-        <h3 class="m-0 fw-bold text-custom-primary">⚠️ Ocorrências da Semana</h3>
-        <small class="text-muted">Ocorrências lançadas no período selecionado</small>
+    <div id="view-dashboard">
+      <header class="grs-top">
+        <div class="grs-identity"><a href="https://grs.tec.br/hub" title="Voltar ao Hub"><img
+              src="assets/grs/GRS-EXPED-NEW.png" alt="GRS Expedição"></a>
+          <div class="grs-title">
+            <h1>Dashboard</h1>
+            <p>Acompanhamento de entregas em tempo real</p>
+          </div>
+        </div>
+        <div class="grs-actions"><span class="grs-sync" id="grs-sync" role="status">Conectando...</span><button
+            class="grs-action" id="grs-tema" type="button" aria-label="Alternar tema">Tema</button><button
+            class="grs-action" onclick="abrirTelaOcorrencias()">Ocorrências da semana</button><button
+            class="grs-action primary" onclick="exportarXLSX()">Exportar todas · XLSX</button></div>
+      </header>
+      <section class="grs-section">
+        <div class="grs-section-head">
+          <h2>Visão da operação</h2><span id="kpi-filtro-atual" class="grs-hint" role="status"
+            aria-live="polite">Exibindo: todas as situações</span>
+        </div>
+        <p class="grs-hint mb-2">Clique nos cartões de pedidos para filtrar. Clique novamente ou em Total de pedidos
+          para limpar.</p>
+        <div class="grs-kpis">
+          <div class="grs-kpi" style="--tone:var(--grs-brand)"><span class="grs-label">Valor entregue</span><span
+              class="kpi-value" id="kpi-faturado">—</span><span class="grs-kpi-sub">Status entregue · filtro
+              atual</span></div><button type="button" class="grs-kpi" style="--tone:var(--grs-text)" data-kpi-status=""
+            aria-pressed="true" aria-controls="tabela-entregas"><span class="grs-label">Total de pedidos</span><span
+              class="kpi-value" id="kpi-total">—</span><span class="grs-kpi-sub">Clique para
+              filtrar</span></button><button type="button" class="grs-kpi" style="--tone:var(--grs-green)"
+            data-kpi-status="Entregue" aria-pressed="false" aria-controls="tabela-entregas"><span
+              class="grs-label">Entregues</span><span class="kpi-value" id="kpi-entregues">—</span><span
+              class="grs-kpi-sub">Clique para filtrar</span></button><button type="button" class="grs-kpi"
+            style="--tone:var(--grs-blue)" data-kpi-status="Na Rota" aria-pressed="false"
+            aria-controls="tabela-entregas"><span class="grs-label">Em rota</span><span class="kpi-value"
+              id="kpi-em-rota">—</span><span class="grs-kpi-sub">Clique para filtrar</span></button><button
+            type="button" class="grs-kpi" style="--tone:var(--grs-amber)" data-kpi-status="Pendente"
+            aria-pressed="false" aria-controls="tabela-entregas"><span class="grs-label">Pendentes</span><span
+              class="kpi-value" id="kpi-pendentes">—</span><span class="grs-kpi-sub">Clique para
+              filtrar</span></button><button type="button" class="grs-kpi" style="--tone:var(--grs-red)"
+            data-kpi-status="Não Entregue" aria-pressed="false" aria-controls="tabela-entregas"><span
+              class="grs-label">Não entregues</span><span class="kpi-value" id="kpi-recusados">—</span><span
+              class="grs-kpi-sub">Clique para filtrar</span></button>
+        </div>
+      </section>
+      <section class="grs-panel grs-section">
+        <div class="grs-filters">
+          <div class="grs-field"><label for="filtro-busca">Buscar entrega</label><input type="text" id="filtro-busca"
+              class="form-control" placeholder="Buscar por DAV ou Cliente..."
+              oninput="GRSPerformance.debounce('dashboard',()=>filtrarETabela())"></div>
+          <div class="grs-field"><label for="filtro-data">Data da operação</label><input type="date" id="filtro-data"
+              class="form-control" onchange="filtrarETabela()" title="Filtrar por Data"></div>
+          <div class="grs-field"><label for="filtro-vendedor">Vendedor</label><select id="filtro-vendedor"
+              class="form-select" onchange="filtrarETabela()">
+              <option value="">Todos os Vendedores</option>
+            </select></div>
+          <div class="grs-field"><label for="filtro-motoboy">Entregador</label><select id="filtro-motoboy"
+              class="form-select" onchange="filtrarETabela()">
+              <option value="">Todos os Motoboys</option>
+            </select></div>
+          <div class="grs-field"><label for="filtro-status">Situação</label><select id="filtro-status"
+              class="form-select" onchange="filtrarETabela()">
+              <option value="">Todos os Status</option>
+              <option value="Pendente">Pendente</option>
+              <option value="Na Rota">Na Rota</option>
+              <option value="Entregue">Entregue</option>
+              <option value="Não Entregue">Não Entregue</option>
+              <option value="Almoço">Em almoço (prazo pausado)</option>
+            </select></div><button class="grs-action" onclick="limparFiltros()">Limpar</button>
+        </div>
+      </section>
+      <section class="grs-panel grs-section" id="resumo-sla" aria-label="Indicadores de prazo das entregas">
+        <div class="grs-panel-header">
+          <h2>Prazos das entregas</h2><span class="grs-hint">Indicadores do filtro atual</span>
+        </div>
+        <div class="grs-sla-grid"><span id="sla-kpi-cumprimento">Entregues no prazo original: —</span><span
+            id="sla-kpi-media">Tempo médio de entrega: —</span><span id="sla-kpi-despacho">Espera até saída (última
+            tentativa): —</span><span id="sla-kpi-atrasos">Prazo original vencido: —</span><span
+            id="sla-kpi-criticas">Prazo original acabando: —</span></div>
+      </section>
+      <div class="grs-workspace">
+        <section class="grs-panel grs-table-panel">
+          <div class="grs-panel-header">
+            <div>
+              <h2>Entregas</h2>
+              <p class="grs-hint">Clique em uma linha para ver detalhes e histórico.</p>
+            </div><span id="total-registros" class="grs-count">Carregando...</span>
+          </div>
+          <div id="grs-db-notice" role="status" class="grs-notice px-3">Aguardando dados do Firebase...</div>
+          <div class="grs-table-scroll">
+            <table class="table table-hover align-middle">
+              <thead>
+                <tr>
+                  <th>Data</th>
+                  <th>DAV</th>
+                  <th>Vendedor</th>
+                  <th>Cliente / Endereço</th>
+                  <th>Valor / Pgto</th>
+                  <th>Motoboy</th>
+                  <th>Status</th>
+                  <th>Cadastro / Rota / Conclusão</th>
+                </tr>
+              </thead>
+              <tbody id="tabela-entregas"></tbody>
+            </table>
+          </div>
+        </section>
+        <aside class="grs-panel">
+          <div class="grs-panel-header">
+            <div>
+              <h2>Entregadores</h2>
+              <p class="grs-hint">Resumo do filtro atual</p>
+            </div>
+          </div>
+          <div class="grs-driver-grid" id="resumo-motoboys"></div>
+        </aside>
       </div>
-      <button class="btn btn-outline-secondary" onclick="voltarParaDashboard()">← Voltar ao Dashboard</button>
     </div>
 
-    <div class="card shadow-sm border-0 mb-4">
-      <div class="card-body bg-white">
-        <div class="row g-2 align-items-end">
-          <div class="col-md-3">
-            <label class="form-label small fw-bold">Semana</label>
-            <input type="week" id="filtro-semana-ocorrencias" class="form-control" onchange="renderizarOcorrenciasSemana()">
-          </div>
-          <div class="col-md-3">
-            <div class="small text-muted">Período</div>
-            <div class="fw-bold text-custom-primary" id="periodo-ocorrencias">--/--/---- até --/--/----</div>
-          </div>
-          <div class="col-md-3">
-            <div class="small text-muted">Total de ocorrências</div>
-            <div class="fw-bold fs-5" id="total-ocorrencias-semana">0</div>
+    <div id="view-ocorrencias" class="view-ocorrencias">
+      <div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom flex-wrap gap-3">
+        <div>
+          <h3 class="m-0 fw-bold text-custom-primary">⚠️ Ocorrências da Semana</h3>
+          <small class="text-muted">Ocorrências lançadas no período selecionado</small>
+        </div>
+        <button class="btn btn-outline-secondary" onclick="voltarParaDashboard()">← Voltar ao Dashboard</button>
+      </div>
+
+      <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body bg-white">
+          <div class="row g-2 align-items-end">
+            <div class="col-md-3">
+              <label class="form-label small fw-bold">Semana</label>
+              <input type="week" id="filtro-semana-ocorrencias" class="form-control"
+                onchange="renderizarOcorrenciasSemana()">
+            </div>
+            <div class="col-md-3">
+              <div class="small text-muted">Período</div>
+              <div class="fw-bold text-custom-primary" id="periodo-ocorrencias">--/--/---- até --/--/----</div>
+            </div>
+            <div class="col-md-3">
+              <div class="small text-muted">Total de ocorrências</div>
+              <div class="fw-bold fs-5" id="total-ocorrencias-semana">0</div>
+            </div>
           </div>
         </div>
       </div>
+
+      <div id="lista-ocorrencias-semana" class="vstack gap-2"></div>
     </div>
 
-    <div id="lista-ocorrencias-semana" class="vstack gap-2"></div>
+    <footer class="copyright-footer">Desenvolvido por GRS LAB © 2026</footer>
   </div>
 
-  <footer class="copyright-footer">Desenvolvido por GRS LAB © 2026</footer>
-</div>
-
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-<script src="historico.js?v=4.4-retornos"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="historico.js?v=4.4-retornos"></script>
   <script src="almoco.js?v=2.1-saida-corrigida"></script>
   <script src="sla.js?v=5.7-retornos"></script>
-<script type="module">
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-  import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+    import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 
-  const firebaseConfig={apiKey:"AIzaSyCVNEMoCrzed5Pn6leILGJd-hgNAbWyo2E",authDomain:"sistema-de-entregas-89bab.firebaseapp.com",databaseURL:"https://sistema-de-entregas-89bab-default-rtdb.firebaseio.com",projectId:"sistema-de-entregas-89bab",storageBucket:"sistema-de-entregas-89bab.firebasestorage.app",messagingSenderId:"383878275976",appId:"1:383878275976:web:4f2d952e2af82ff0c1503d",measurementId:"G-30BH511H4Y"};
-  const app=initializeApp(firebaseConfig),db=getDatabase(app);
-  document.getElementById('filtro-data').value=obterHojeLocalISO();
-  const dbRefEntregas=ref(db,'entregas'),dbRefMotoboys=ref(db,'configuracoes/motoboys'),dbRefOcorrencias=ref(db,'ocorrencias');
+    const firebaseConfig = { apiKey: "AIzaSyCVNEMoCrzed5Pn6leILGJd-hgNAbWyo2E", authDomain: "sistema-de-entregas-89bab.firebaseapp.com", databaseURL: "https://sistema-de-entregas-89bab-default-rtdb.firebaseio.com", projectId: "sistema-de-entregas-89bab", storageBucket: "sistema-de-entregas-89bab.firebasestorage.app", messagingSenderId: "383878275976", appId: "1:383878275976:web:4f2d952e2af82ff0c1503d", measurementId: "G-30BH511H4Y" };
+    const app = initializeApp(firebaseConfig), db = getDatabase(app);
+    document.getElementById('filtro-data').value = obterHojeLocalISO();
+    const dbRefEntregas = ref(db, 'entregas'), dbRefMotoboys = ref(db, 'configuracoes/motoboys'), dbRefOcorrencias = ref(db, 'ocorrencias');
 
-  const nomesMotoboys={
-    '1':{nome:'Wellington',cor:'#198754'},'2':{nome:'Rogerio',cor:'#0d6efd'},
-    '3':{nome:'Giovane',cor:'#ffc107'},'4':{nome:'Djavan',cor:'#dc3545'}
-  };
-  const padrao=JSON.parse(JSON.stringify(nomesMotoboys));
-  let entregasGlobais=[];
-  let dadosProntos=false, conectado=false, erroEntregas=false;
-  function syncUI(){const el=document.getElementById('grs-sync'),notice=document.getElementById('grs-db-notice');el.dataset.state=erroEntregas?'error':conectado&&dadosProntos?'online':'waiting';el.textContent=erroEntregas?'Falha ao ler entregas':conectado&&dadosProntos?'Ao vivo':dadosProntos?'Desconectado · dados anteriores':'Sincronizando...';document.body.dataset.loading=String(!dadosProntos);notice.hidden=dadosProntos&&!erroEntregas;notice.textContent=erroEntregas?'Não foi possível ler as entregas. Os dados podem estar desatualizados.':'Aguardando dados do Firebase...';notice.classList.toggle('error',erroEntregas);}
-  onValue(ref(db,'.info/connected'),s=>{conectado=s.val()===true;syncUI();});
-  const themeBtn=document.getElementById('grs-tema');function tema(dark){document.documentElement.dataset.theme=dark?'dark':'light';document.documentElement.dataset.bsTheme=dark?'dark':'light';themeBtn.textContent=dark?'Tema claro':'Tema escuro';}tema(document.documentElement.dataset.theme==='dark');themeBtn.onclick=()=>{const dark=document.documentElement.dataset.theme!=='dark';tema(dark);try{localStorage.setItem('grs_tema',dark?'dark':'light')}catch(e){}};
-  let ocorrenciasGlobais=[];
-  let entregasFiltradasSLA=[];
-  const barrasSLA=new Map();
-  onValue(ref(db,'.info/serverTimeOffset'),snap=>{GRSSLA.ajustarRelogio(snap.val());atualizarSLA();},console.error);
-  function atualizarSLA(){
-    barrasSLA.forEach((e,el)=>GRSSLA.barra(el,e));
-    const r=GRSSLA.resumo(entregasFiltradasSLA);
-    document.getElementById('sla-kpi-cumprimento').textContent=r.percentual===null?'Entregues no prazo original: —':`Entregues no prazo original: ${r.percentual.toLocaleString('pt-BR',{maximumFractionDigits:1})}% (${r.cumpridos}/${r.total})`;
-    document.getElementById('sla-kpi-media').textContent='Tempo médio de entrega: '+GRSSLA.duracao(r.media);
-    document.getElementById('sla-kpi-despacho').textContent='Espera até saída (última tentativa): '+GRSSLA.duracao(r.mediaDespacho);
-    document.getElementById('sla-kpi-atrasos').textContent='Prazo original vencido: '+r.atrasadas;
-    document.getElementById('sla-kpi-criticas').textContent='Prazo original acabando: '+r.criticas;
-    GRSSLA.atualizarModal();
-  }
-  function abrirDetalhes(e){GRSSLA.abrir(e,key=>entregasGlobais.find(x=>String(x.firebaseKey||x.id)===key),{motoboy:id=>nomesMotoboys[String(id)]?.nome||`Motoboy ${id}`,moeda:window.formatarMoeda,data:x=>window.formatarDataBr(window.obterDataEntregaISO(x))});}
-  onValue(ref(db,'configuracoes/almocos'),snap=>{GRSAlmoco.carregar(snap.val());window.filtrarETabela();},erro=>{GRSAlmoco.falhou();console.error(erro);window.filtrarETabela();});
-  setInterval(atualizarSLA,15000);
-
-  function aplicarNomesMotoboys(dados){
-    Object.keys(padrao).forEach(id=>{
-      nomesMotoboys[id].nome=String(dados?.[id]?.nome||padrao[id].nome);
-    });
-    popularSelectMotoboys();
-    filtrarETabela();
-    renderizarOcorrenciasSemana();
-  }
-
-  onValue(dbRefMotoboys,snapshot=>aplicarNomesMotoboys(snapshot.val()||padrao),error=>{console.error(error);aplicarNomesMotoboys(padrao);});
-
-  onValue(dbRefEntregas,snapshot=>{
-    const data=snapshot.val();entregasGlobais=[];
-    if(data) Object.keys(data).forEach(key=>entregasGlobais.push({...data[key],firebaseKey:key}));
-    entregasGlobais.sort(GRSHistorico.ordenar);
-    dadosProntos=true;erroEntregas=false;syncUI();popularSelectVendedores(entregasGlobais);filtrarETabela();
-  },error=>{console.error(error);erroEntregas=true;syncUI();});
-
-  onValue(dbRefOcorrencias,snapshot=>{
-    const data=snapshot.val();ocorrenciasGlobais=[];
-    if(data) Object.keys(data).forEach(key=>ocorrenciasGlobais.push({...data[key],firebaseKey:key}));
-    ocorrenciasGlobais.sort((a,b)=>obterDataOcorrenciaISO(b).localeCompare(obterDataOcorrenciaISO(a)) || (Number(b.id)||0)-(Number(a.id)||0));
-    renderizarOcorrenciasSemana();
-  },error=>{console.error(error);ocorrenciasGlobais=[];renderizarOcorrenciasSemana();});
-
-  window.getEntregas=()=>entregasGlobais;
-  window.getNomesMotoboys=()=>nomesMotoboys;
-  window.formatarMoeda=valor=>GRSPerformance.moeda.format(Number(valor||0));
-  window.obterDataEntregaISO=e=>{if(e?.data_lancamento)return String(e.data_lancamento).substring(0,10);if(e?.id){const d=new Date(Number(e.id));if(!Number.isNaN(d.getTime()))return d.toISOString().split('T')[0];}return '';};
-  window.formatarDataBr=dataISO=>{if(!dataISO)return'--/--/----';const p=String(dataISO).split('-');return p.length===3?`${p[2]}/${p[1]}/${p[0]}`:dataISO;};
-
-  function popularSelectMotoboys(){
-    const select=document.getElementById('filtro-motoboy');if(!select)return;
-    const selecionado=select.value;
-    select.innerHTML='<option value="">Todos os Motoboys</option>';
-    Object.keys(nomesMotoboys).forEach(id=>{const op=document.createElement('option');op.value=id;op.textContent=nomesMotoboys[id].nome;select.appendChild(op);});
-    select.value=selecionado;
-  }
-
-  window.popularSelectVendedores=function(entregas){
-    const select=document.getElementById('filtro-vendedor'),valorSelecionado=select.value,vendedores=new Set();
-    entregas.forEach(e=>{if(e.vendedor&&e.vendedor.trim()&&e.vendedor!=='-')vendedores.add(e.vendedor.trim());});
-    select.innerHTML='<option value="">Todos os Vendedores</option>';
-    Array.from(vendedores).sort().forEach(v=>{const op=document.createElement('option');op.value=v;op.textContent=v;select.appendChild(op);});select.value=valorSelecionado;
-  };
-
-  window.atualizarKPIs=function(entregas,filtradas=entregas){
-    const totalFaturado=filtradas.reduce((a,e)=>a+(e.status==='Entregue'?Number(e.valor||0):0),0);
-    document.getElementById('kpi-faturado').textContent=window.formatarMoeda(totalFaturado);document.getElementById('kpi-total').textContent=entregas.length;
-    document.getElementById('kpi-entregues').textContent=entregas.filter(e=>e.status==='Entregue').length;document.getElementById('kpi-em-rota').textContent=entregas.filter(e=>e.status==='Na Rota').length;
-    document.getElementById('kpi-pendentes').textContent=entregas.filter(e=>e.status==='Pendente').length;document.getElementById('kpi-recusados').textContent=entregas.filter(e=>e.status==='Não Entregue').length;
-  };
-
-  window.atualizarResumoMotoboys=function(entregas){
-    const c=document.getElementById('resumo-motoboys');c.innerHTML='';Object.keys(nomesMotoboys).forEach(id=>{
-      const mb=entregas.filter(e=>String(e.motoboy)===id),counts=['Entregue','Na Rota','Pendente','Não Entregue'].map(status=>mb.filter(e=>e.status===status).length),valor=mb.filter(e=>e.status==='Entregue').reduce((a,e)=>a+Number(e.valor||0),0);
-      const el=document.createElement('div');el.className='grs-driver';el.innerHTML=`<div class="grs-driver-top"><strong>${escapeHtml(nomesMotoboys[id].nome)}</strong><small>${mb.length} pedidos</small></div><div class="grs-progress" aria-label="${counts[0]} entregues de ${mb.length}">${counts.map((n,i)=>`<i style="width:${mb.length?100*n/mb.length:0}%;background:var(--grs-${['green','blue','amber','red'][i]})"></i>`).join('')}</div><div class="grs-driver-counts"><span>${counts[0]} entregues</span><span>${counts[1]} em rota</span><span>${counts[2]} pend.</span><span>${counts[3]} não entr.</span></div><small class="d-block mt-1">Valor entregue: ${window.formatarMoeda(valor)}</small>`;c.appendChild(el);
-    });
-  };
-
-  function escapeHtml(v){return String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;');}
-
-  function sincronizarFiltroKPIs(status){
-    document.querySelectorAll('[data-kpi-status]').forEach(botao=>botao.setAttribute('aria-pressed',String(botao.dataset.kpiStatus===status)));
-    document.querySelectorAll('[data-kpi-status]').forEach(b=>{b.querySelector('.grs-kpi-sub').textContent=b.dataset.kpiStatus===status?'Selecionado':'Clique para filtrar'});
-    const select=document.getElementById('filtro-status');
-    document.getElementById('kpi-filtro-atual').textContent='Exibindo: '+(status?(select.selectedOptions[0]?.textContent||status):'todas as situações');
-  }
-  function selecionarFiltroKPI(status){
-    const select=document.getElementById('filtro-status');
-    select.value=select.value===status?'':status;
-    window.filtrarETabela();
-  }
-  document.querySelectorAll('[data-kpi-status]').forEach(botao=>botao.addEventListener('click',()=>selecionarFiltroKPI(botao.dataset.kpiStatus)));
-
-  window.filtrarETabela=function(){
-    if(!dadosProntos)return;
-    const busca=document.getElementById('filtro-busca').value.toLowerCase(),dataFiltro=document.getElementById('filtro-data').value,vendedor=document.getElementById('filtro-vendedor').value,motoboy=document.getElementById('filtro-motoboy').value,status=document.getElementById('filtro-status').value;
-    const base=entregasGlobais.filter(e=>{const b=!busca||(String(e.dav||'').toLowerCase().includes(busca))||(String(e.cliente||'').toLowerCase().includes(busca));return b&&(!dataFiltro||GRSHistorico.dataOperacao(e,window.obterDataEntregaISO(e))===dataFiltro)&&(!vendedor||e.vendedor===vendedor)&&(!motoboy||String(e.motoboy)===motoboy);});
-    const filtradas=base.filter(e=>!status||(status==='Almoço'?GRSAlmoco.pausada(e):e.status===status));
-    window.atualizarKPIs(base,filtradas);sincronizarFiltroKPIs(status);window.atualizarResumoMotoboys(filtradas);entregasFiltradasSLA=filtradas;renderizarTabela(filtradas);atualizarSLA();
-  };
-
-  function renderizarTabela(entregas){
-    barrasSLA.clear();const tbody=document.getElementById('tabela-entregas');document.getElementById('total-registros').textContent=`${entregas.length} registros`;tbody.innerHTML='';
-    if(!entregas.length){tbody.innerHTML='<tr><td colspan="8" class="text-center text-muted py-4">Nenhuma entrega encontrada.</td></tr>';return;}
-    entregas.forEach(e=>{let badge='bg-secondary';if(e.status==='Pendente')badge='bg-warning text-dark';if(e.status==='Na Rota')badge='bg-primary';if(e.status==='Entregue')badge='bg-success';if(e.status==='Não Entregue')badge='bg-danger';const tr=document.createElement('tr');tr.innerHTML=`<td><small class="text-muted fw-bold">${window.formatarDataBr(GRSHistorico.dataOperacao(e,window.obterDataEntregaISO(e)))}</small></td><td><strong>#${escapeHtml(e.dav)}</strong></td><td>${escapeHtml(e.vendedor||'-')}</td><td><div class="fw-bold">${escapeHtml(e.cliente)}</div><small class="text-muted d-block text-truncate" style="max-width:250px;">${escapeHtml(e.endereco)}</small></td><td><div>${window.formatarMoeda(e.valor)}</div><small class="text-muted">${escapeHtml(e.pagamento)}</small></td><td><span class="badge bg-light text-dark border">${escapeHtml(nomesMotoboys[String(e.motoboy)]?.nome||'N/A')}</span></td><td><div class="d-flex flex-wrap gap-1 align-items-center"><span class="badge ${GRSAlmoco.pausada(e)?'grs-badge-almoco':badge}" title="${GRSAlmoco.pausada(e)?'A entrega pode já ter sido realizada. Aguardando confirmação do entregador.':''}">${GRSAlmoco.pausada(e)?'Entregador em almoço':escapeHtml(e.status)}</span>${e.status==='Entregue'&&Number(e.encerramento_automatico?.tentativa)===GRSHistorico.tentativa(e)&&!e.timestamp_conclusao?'<span class="grs-tag" title="Entrega não confirmada pelo operador">Encerramento automático</span>':''}${GRSHistorico.tentativa(e)>1?`<span class="badge bg-info text-dark">${GRSHistorico.tentativa(e)}ª tentativa</span>`:""}</div><div data-sla-bar></div>${e.motivo_nao_entrega?`<small class="d-block text-danger mt-1">Obs: ${escapeHtml(e.motivo_nao_entrega)}</small>`:''}</td><td><div class="time-badge text-muted">📥 ${escapeHtml(e.hora_reenvio||e.hora_entrada||'--:--')}</div><div class="time-badge text-muted">🛵 ${escapeHtml(e.hora_na_rota||'--:--')}</div><div class="time-badge text-muted">🏁 ${escapeHtml(e.hora_conclusao||'--:--')}</div></td>`;barrasSLA.set(tr.querySelector('[data-sla-bar]'),e);GRSSLA.tornarClicavel(tr,()=>abrirDetalhes(e));tbody.appendChild(tr);});
-  }
-
-  window.limparFiltros=function(){document.getElementById('filtro-busca').value='';document.getElementById('filtro-data').value=obterHojeLocalISO();document.getElementById('filtro-vendedor').value='';document.getElementById('filtro-motoboy').value='';document.getElementById('filtro-status').value='';window.filtrarETabela();};
-
-  window.exportarXLSX=function(){if(!entregasGlobais.length)return alert('Não há entregas para exportar!');const dados=entregasGlobais.map(e=>({'Data Lançamento':window.formatarDataBr(window.obterDataEntregaISO(e)),'Data da operação':window.formatarDataBr(GRSHistorico.dataOperacao(e,window.obterDataEntregaISO(e))),'Tentativas':GRSHistorico.tentativa(e),'Último reenvio':e.hora_reenvio||'-','Nº DAV':e.dav,'Vendedor':e.vendedor||'-','Cliente':e.cliente,'Endereço':e.endereco,'Valor (R$)':Number(e.valor||0),'Forma de Pagamento':e.pagamento,'Motoboy':nomesMotoboys[String(e.motoboy)]?.nome||`Motoboy ${e.motoboy}`,'Status':e.status,'Hora Entrada':e.hora_entrada||'-','Hora Na Rota':e.hora_na_rota||'-','Hora Conclusão':e.hora_conclusao||'-','Observações':e.observacoes||'-','Motivo (se não entregue)':e.motivo_nao_entrega||'-'}));return GRSPerformance.exclusive('dashboard-export',async()=>{try{await GRSPerformance.xlsx();const ws=XLSX.utils.json_to_sheet(dados),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Dashboard_Entregas');XLSX.writeFile(wb,`GRS_Dashboard_${new Date().toISOString().split('T')[0]}.xlsx`);}catch(e){alert(e.message);}});};
-
-  /* OCORRÊNCIAS */
-  function obterHojeLocalISO(){
-    const d=new Date();
-    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-  }
-
-  function obterDataOcorrenciaISO(o){
-    const data=String(o?.data_lancamento||o?.data||o?.dataLancamento||'').trim();
-    if(/^\d{4}-\d{2}-\d{2}/.test(data)) return data.substring(0,10);
-    if(/^\d{2}\/\d{2}\/\d{4}$/.test(data)){
-      const [d,m,a]=data.split('/');
-      return `${a}-${m}-${d}`;
+    const nomesMotoboys = {
+      '1': { nome: 'Wellington', cor: '#198754' }, '2': { nome: 'Rogerio', cor: '#0d6efd' },
+      '3': { nome: 'Giovane', cor: '#ffc107' }, '4': { nome: 'Djavan', cor: '#dc3545' }
+    };
+    const padrao = JSON.parse(JSON.stringify(nomesMotoboys));
+    let entregasGlobais = [];
+    let dadosProntos = false, conectado = false, erroEntregas = false;
+    function syncUI() { const el = document.getElementById('grs-sync'), notice = document.getElementById('grs-db-notice'); el.dataset.state = erroEntregas ? 'error' : conectado && dadosProntos ? 'online' : 'waiting'; el.textContent = erroEntregas ? 'Falha ao ler entregas' : conectado && dadosProntos ? 'Ao vivo' : dadosProntos ? 'Desconectado · dados anteriores' : 'Sincronizando...'; document.body.dataset.loading = String(!dadosProntos); notice.hidden = dadosProntos && !erroEntregas; notice.textContent = erroEntregas ? 'Não foi possível ler as entregas. Os dados podem estar desatualizados.' : 'Aguardando dados do Firebase...'; notice.classList.toggle('error', erroEntregas); }
+    onValue(ref(db, '.info/connected'), s => { conectado = s.val() === true; syncUI(); });
+    const themeBtn = document.getElementById('grs-tema'); function tema(dark) { document.documentElement.dataset.theme = dark ? 'dark' : 'light'; document.documentElement.dataset.bsTheme = dark ? 'dark' : 'light'; themeBtn.textContent = dark ? 'Tema claro' : 'Tema escuro'; } tema(document.documentElement.dataset.theme === 'dark'); themeBtn.onclick = () => { const dark = document.documentElement.dataset.theme !== 'dark'; tema(dark); try { localStorage.setItem('grs_tema', dark ? 'dark' : 'light') } catch (e) { } };
+    let ocorrenciasGlobais = [];
+    let entregasFiltradasSLA = [];
+    const barrasSLA = new Map();
+    onValue(ref(db, '.info/serverTimeOffset'), snap => { GRSSLA.ajustarRelogio(snap.val()); atualizarSLA(); }, console.error);
+    function atualizarSLA() {
+      barrasSLA.forEach((e, el) => GRSSLA.barra(el, e));
+      const r = GRSSLA.resumo(entregasFiltradasSLA);
+      document.getElementById('sla-kpi-cumprimento').textContent = r.percentual === null ? 'Entregues no prazo original: —' : `Entregues no prazo original: ${r.percentual.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}% (${r.cumpridos}/${r.total})`;
+      document.getElementById('sla-kpi-media').textContent = 'Tempo médio de entrega: ' + GRSSLA.duracao(r.media);
+      document.getElementById('sla-kpi-despacho').textContent = 'Espera até saída (última tentativa): ' + GRSSLA.duracao(r.mediaDespacho);
+      document.getElementById('sla-kpi-atrasos').textContent = 'Prazo original vencido: ' + r.atrasadas;
+      document.getElementById('sla-kpi-criticas').textContent = 'Prazo original acabando: ' + r.criticas;
+      GRSSLA.atualizarModal();
     }
-    if(o?.id){
-      const dt=new Date(Number(o.id));
-      if(!Number.isNaN(dt.getTime())) return dt.toISOString().split('T')[0];
-    }
-    return '';
-  }
+    function abrirDetalhes(e) { GRSSLA.abrir(e, key => entregasGlobais.find(x => String(x.firebaseKey || x.id) === key), { motoboy: id => nomesMotoboys[String(id)]?.nome || `Motoboy ${id}`, moeda: window.formatarMoeda, data: x => window.formatarDataBr(window.obterDataEntregaISO(x)) }); }
+    onValue(ref(db, 'configuracoes/almocos'), snap => { GRSAlmoco.carregar(snap.val()); window.filtrarETabela(); }, erro => { GRSAlmoco.falhou(); console.error(erro); window.filtrarETabela(); });
+    setInterval(atualizarSLA, 15000);
 
-  function obterNumeroSemanaISO(dataISO){
-    const [ano,mes,dia]=String(dataISO).split('-').map(Number);
-    const data=new Date(Date.UTC(ano,mes-1,dia));
-    const diaSemana=data.getUTCDay()||7;
-    data.setUTCDate(data.getUTCDate()+4-diaSemana);
-    const anoISO=data.getUTCFullYear();
-    const inicioAno=new Date(Date.UTC(anoISO,0,1));
-    const semana=Math.ceil((((data-inicioAno)/86400000)+1)/7);
-    return `${anoISO}-W${String(semana).padStart(2,'0')}`;
-  }
-
-  function obterSemanaAtual(){
-    return obterNumeroSemanaISO(obterHojeLocalISO());
-  }
-
-  function obterIntervaloSemana(semanaISO){
-    const partes=String(semanaISO||'').match(/^(\d{4})-W(\d{2})$/);
-    if(!partes) return null;
-    const ano=Number(partes[1]),semana=Number(partes[2]);
-    const jan4=new Date(Date.UTC(ano,0,4));
-    const diaSemana=jan4.getUTCDay()||7;
-    const segunda=new Date(jan4);
-    segunda.setUTCDate(jan4.getUTCDate()-diaSemana+1+(semana-1)*7);
-    const domingo=new Date(segunda);
-    domingo.setUTCDate(segunda.getUTCDate()+6);
-    const iso=d=>d.toISOString().split('T')[0];
-    return {inicio:iso(segunda),fim:iso(domingo)};
-  }
-
-  function formatarPeriodoSemana(intervalo){
-    if(!intervalo) return '--/--/---- até --/--/----';
-    return `${window.formatarDataBr(intervalo.inicio)} até ${window.formatarDataBr(intervalo.fim)}`;
-  }
-
-  window.abrirTelaOcorrencias=function(){
-    document.getElementById('view-dashboard').style.display='none';
-    document.getElementById('view-ocorrencias').style.display='block';
-    const filtro=document.getElementById('filtro-semana-ocorrencias');
-    if(!filtro.value) filtro.value=obterSemanaAtual();
-    renderizarOcorrenciasSemana();
-    window.scrollTo({top:0,behavior:'smooth'});
-  };
-
-  window.voltarParaDashboard=function(){
-    document.getElementById('view-ocorrencias').style.display='none';
-    document.getElementById('view-dashboard').style.display='block';
-    window.scrollTo({top:0,behavior:'smooth'});
-  };
-
-  window.renderizarOcorrenciasSemana=function(){
-    const filtro=document.getElementById('filtro-semana-ocorrencias');
-    const listaEl=document.getElementById('lista-ocorrencias-semana');
-    const totalEl=document.getElementById('total-ocorrencias-semana');
-    const periodoEl=document.getElementById('periodo-ocorrencias');
-    if(!filtro||!listaEl||!totalEl||!periodoEl)return;
-
-    if(!filtro.value)filtro.value=obterSemanaAtual();
-    const intervalo=obterIntervaloSemana(filtro.value);
-    periodoEl.textContent=formatarPeriodoSemana(intervalo);
-
-    const ocorrencias=(ocorrenciasGlobais||[]).filter(o=>{
-      if(!o || typeof o!=='object') return false;
-      const data=obterDataOcorrenciaISO(o);
-      return Boolean(data && intervalo && data>=intervalo.inicio && data<=intervalo.fim);
-    });
-
-    totalEl.textContent=String(ocorrencias.length);
-    listaEl.innerHTML='';
-
-    if(!ocorrencias.length){
-      listaEl.innerHTML='<div class="card shadow-sm border-0"><div class="card-body text-center text-muted py-5">Nenhuma ocorrência lançada nesta semana.</div></div>';
-      return;
+    function aplicarNomesMotoboys(dados) {
+      Object.keys(padrao).forEach(id => {
+        nomesMotoboys[id].nome = String(dados?.[id]?.nome || padrao[id].nome);
+      });
+      popularSelectMotoboys();
+      filtrarETabela();
+      renderizarOcorrenciasSemana();
     }
 
-    ocorrencias.forEach(o=>{
-      const card=document.createElement('div');
-      card.className='card ocorrencia-card shadow-sm';
+    onValue(dbRefMotoboys, snapshot => aplicarNomesMotoboys(snapshot.val() || padrao), error => { console.error(error); aplicarNomesMotoboys(padrao); });
 
-      const data=obterDataOcorrenciaISO(o);
-      const motoboyNome=String(o.motoboyNome || o.motoboy_nome || (o.motoboy ? (nomesMotoboys[String(o.motoboy)]?.nome || o.motoboy) : '-'));
-      const vendedor=String(o.vendedor ?? '-');
-      const dav=String(o.dav ?? '-');
-      const cliente=String(o.cliente ?? '-');
-      const endereco=String(o.endereco ?? '-');
-      const motivo=String(o.motivo || o.descricao || o.ocorrencia || o.motivo_nao_entrega || '-');
+    onValue(dbRefEntregas, snapshot => {
+      const data = snapshot.val(); entregasGlobais = [];
+      if (data) Object.keys(data).forEach(key => entregasGlobais.push({ ...data[key], firebaseKey: key }));
+      entregasGlobais.sort(GRSHistorico.ordenar);
+      dadosProntos = true; erroEntregas = false; syncUI(); popularSelectVendedores(entregasGlobais); filtrarETabela();
+    }, error => { console.error(error); erroEntregas = true; syncUI(); });
 
-      card.innerHTML=`
+    onValue(dbRefOcorrencias, snapshot => {
+      const data = snapshot.val(); ocorrenciasGlobais = [];
+      if (data) Object.keys(data).forEach(key => ocorrenciasGlobais.push({ ...data[key], firebaseKey: key }));
+      ocorrenciasGlobais.sort((a, b) => obterDataOcorrenciaISO(b).localeCompare(obterDataOcorrenciaISO(a)) || (Number(b.id) || 0) - (Number(a.id) || 0));
+      renderizarOcorrenciasSemana();
+    }, error => { console.error(error); ocorrenciasGlobais = []; renderizarOcorrenciasSemana(); });
+
+    window.getEntregas = () => entregasGlobais;
+    window.getNomesMotoboys = () => nomesMotoboys;
+    window.formatarMoeda = valor => GRSPerformance.moeda.format(Number(valor || 0));
+    window.obterDataEntregaISO = e => { if (e?.data_lancamento) return String(e.data_lancamento).substring(0, 10); if (e?.id) { const d = new Date(Number(e.id)); if (!Number.isNaN(d.getTime())) return d.toISOString().split('T')[0]; } return ''; };
+    window.formatarDataBr = dataISO => { if (!dataISO) return '--/--/----'; const p = String(dataISO).split('-'); return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : dataISO; };
+
+    function popularSelectMotoboys() {
+      const select = document.getElementById('filtro-motoboy'); if (!select) return;
+      const selecionado = select.value;
+      select.innerHTML = '<option value="">Todos os Motoboys</option>';
+      Object.keys(nomesMotoboys).forEach(id => { const op = document.createElement('option'); op.value = id; op.textContent = nomesMotoboys[id].nome; select.appendChild(op); });
+      select.value = selecionado;
+    }
+
+    window.popularSelectVendedores = function (entregas) {
+      const select = document.getElementById('filtro-vendedor'), valorSelecionado = select.value, vendedores = new Set();
+      entregas.forEach(e => { if (e.vendedor && e.vendedor.trim() && e.vendedor !== '-') vendedores.add(e.vendedor.trim()); });
+      select.innerHTML = '<option value="">Todos os Vendedores</option>';
+      Array.from(vendedores).sort().forEach(v => { const op = document.createElement('option'); op.value = v; op.textContent = v; select.appendChild(op); }); select.value = valorSelecionado;
+    };
+
+    window.atualizarKPIs = function (entregas, filtradas = entregas) {
+      const totalFaturado = filtradas.reduce((a, e) => a + (e.status === 'Entregue' ? Number(e.valor || 0) : 0), 0);
+      document.getElementById('kpi-faturado').textContent = window.formatarMoeda(totalFaturado); document.getElementById('kpi-total').textContent = entregas.length;
+      document.getElementById('kpi-entregues').textContent = entregas.filter(e => e.status === 'Entregue').length; document.getElementById('kpi-em-rota').textContent = entregas.filter(e => e.status === 'Na Rota').length;
+      document.getElementById('kpi-pendentes').textContent = entregas.filter(e => e.status === 'Pendente').length; document.getElementById('kpi-recusados').textContent = entregas.filter(e => e.status === 'Não Entregue').length;
+    };
+
+    window.atualizarResumoMotoboys = function (entregas) {
+      const c = document.getElementById('resumo-motoboys'); c.innerHTML = ''; Object.keys(nomesMotoboys).forEach(id => {
+        const mb = entregas.filter(e => String(e.motoboy) === id), counts = ['Entregue', 'Na Rota', 'Pendente', 'Não Entregue'].map(status => mb.filter(e => e.status === status).length), valor = mb.filter(e => e.status === 'Entregue').reduce((a, e) => a + Number(e.valor || 0), 0);
+        const el = document.createElement('div'); el.className = 'grs-driver'; el.innerHTML = `<div class="grs-driver-top"><strong>${escapeHtml(nomesMotoboys[id].nome)}</strong><small>${mb.length} pedidos</small></div><div class="grs-progress" aria-label="${counts[0]} entregues de ${mb.length}">${counts.map((n, i) => `<i style="width:${mb.length ? 100 * n / mb.length : 0}%;background:var(--grs-${['green', 'blue', 'amber', 'red'][i]})"></i>`).join('')}</div><div class="grs-driver-counts"><span>${counts[0]} entregues</span><span>${counts[1]} em rota</span><span>${counts[2]} pend.</span><span>${counts[3]} não entr.</span></div><small class="d-block mt-1">Valor entregue: ${window.formatarMoeda(valor)}</small>`; c.appendChild(el);
+      });
+    };
+
+    function escapeHtml(v) { return String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;'); }
+
+    function sincronizarFiltroKPIs(status) {
+      document.querySelectorAll('[data-kpi-status]').forEach(botao => botao.setAttribute('aria-pressed', String(botao.dataset.kpiStatus === status)));
+      document.querySelectorAll('[data-kpi-status]').forEach(b => { b.querySelector('.grs-kpi-sub').textContent = b.dataset.kpiStatus === status ? 'Selecionado' : 'Clique para filtrar' });
+      const select = document.getElementById('filtro-status');
+      document.getElementById('kpi-filtro-atual').textContent = 'Exibindo: ' + (status ? (select.selectedOptions[0]?.textContent || status) : 'todas as situações');
+    }
+    function selecionarFiltroKPI(status) {
+      const select = document.getElementById('filtro-status');
+      select.value = select.value === status ? '' : status;
+      window.filtrarETabela();
+    }
+    document.querySelectorAll('[data-kpi-status]').forEach(botao => botao.addEventListener('click', () => selecionarFiltroKPI(botao.dataset.kpiStatus)));
+
+    window.filtrarETabela = function () {
+      if (!dadosProntos) return;
+      const busca = document.getElementById('filtro-busca').value.toLowerCase(), dataFiltro = document.getElementById('filtro-data').value, vendedor = document.getElementById('filtro-vendedor').value, motoboy = document.getElementById('filtro-motoboy').value, status = document.getElementById('filtro-status').value;
+      const base = entregasGlobais.filter(e => { const b = !busca || (String(e.dav || '').toLowerCase().includes(busca)) || (String(e.cliente || '').toLowerCase().includes(busca)); return b && (!dataFiltro || GRSHistorico.dataOperacao(e, window.obterDataEntregaISO(e)) === dataFiltro) && (!vendedor || e.vendedor === vendedor) && (!motoboy || String(e.motoboy) === motoboy); });
+      const filtradas = base.filter(e => !status || (status === 'Almoço' ? GRSAlmoco.pausada(e) : e.status === status));
+      window.atualizarKPIs(base, filtradas); sincronizarFiltroKPIs(status); window.atualizarResumoMotoboys(filtradas); entregasFiltradasSLA = filtradas; renderizarTabela(filtradas); atualizarSLA();
+    };
+
+    function renderizarTabela(entregas) {
+      barrasSLA.clear(); const tbody = document.getElementById('tabela-entregas'); document.getElementById('total-registros').textContent = `${entregas.length} registros`; tbody.innerHTML = '';
+      if (!entregas.length) { tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted py-4">Nenhuma entrega encontrada.</td></tr>'; return; }
+      entregas.forEach(e => { let badge = 'bg-secondary'; if (e.status === 'Pendente') badge = 'bg-warning text-dark'; if (e.status === 'Na Rota') badge = 'bg-primary'; if (e.status === 'Entregue') badge = 'bg-success'; if (e.status === 'Não Entregue') badge = 'bg-danger'; const tr = document.createElement('tr'); tr.innerHTML = `<td><small class="text-muted fw-bold">${window.formatarDataBr(GRSHistorico.dataOperacao(e, window.obterDataEntregaISO(e)))}</small></td><td><strong>#${escapeHtml(e.dav)}</strong></td><td>${escapeHtml(e.vendedor || '-')}</td><td><div class="fw-bold">${escapeHtml(e.cliente)}</div><small class="text-muted d-block text-truncate" style="max-width:250px;">${escapeHtml(e.endereco)}</small></td><td><div>${window.formatarMoeda(e.valor)}</div><small class="text-muted">${escapeHtml(e.pagamento)}</small></td><td><span class="badge bg-light text-dark border">${escapeHtml(nomesMotoboys[String(e.motoboy)]?.nome || 'N/A')}</span></td><td><div class="d-flex flex-wrap gap-1 align-items-center"><span class="badge ${GRSAlmoco.pausada(e) ? 'grs-badge-almoco' : badge}" title="${GRSAlmoco.pausada(e) ? 'A entrega pode já ter sido realizada. Aguardando confirmação do entregador.' : ''}">${GRSAlmoco.pausada(e) ? 'Entregador em almoço' : escapeHtml(e.status)}</span>${e.status === 'Entregue' && Number(e.encerramento_automatico?.tentativa) === GRSHistorico.tentativa(e) && !e.timestamp_conclusao ? '<span class="grs-tag" title="Entrega não confirmada pelo operador">Encerramento automático</span>' : ''}${GRSHistorico.tentativa(e) > 1 ? `<span class="badge bg-info text-dark">${GRSHistorico.tentativa(e)}ª tentativa</span>` : ""}</div><div data-sla-bar></div>${e.motivo_nao_entrega ? `<small class="d-block text-danger mt-1">Obs: ${escapeHtml(e.motivo_nao_entrega)}</small>` : ''}</td><td><div class="time-badge text-muted">📥 ${escapeHtml(e.hora_reenvio || e.hora_entrada || '--:--')}</div><div class="time-badge text-muted">🛵 ${escapeHtml(e.hora_na_rota || '--:--')}</div><div class="time-badge text-muted">🏁 ${escapeHtml(e.hora_conclusao || '--:--')}</div></td>`; barrasSLA.set(tr.querySelector('[data-sla-bar]'), e); GRSSLA.tornarClicavel(tr, () => abrirDetalhes(e)); tbody.appendChild(tr); });
+    }
+
+    window.limparFiltros = function () { document.getElementById('filtro-busca').value = ''; document.getElementById('filtro-data').value = obterHojeLocalISO(); document.getElementById('filtro-vendedor').value = ''; document.getElementById('filtro-motoboy').value = ''; document.getElementById('filtro-status').value = ''; window.filtrarETabela(); };
+
+    window.exportarXLSX = function () { if (!entregasGlobais.length) return alert('Não há entregas para exportar!'); const dados = entregasGlobais.map(e => ({ 'Data Lançamento': window.formatarDataBr(window.obterDataEntregaISO(e)), 'Data da operação': window.formatarDataBr(GRSHistorico.dataOperacao(e, window.obterDataEntregaISO(e))), 'Tentativas': GRSHistorico.tentativa(e), 'Último reenvio': e.hora_reenvio || '-', 'Nº DAV': e.dav, 'Vendedor': e.vendedor || '-', 'Cliente': e.cliente, 'Endereço': e.endereco, 'Valor (R$)': Number(e.valor || 0), 'Forma de Pagamento': e.pagamento, 'Motoboy': nomesMotoboys[String(e.motoboy)]?.nome || `Motoboy ${e.motoboy}`, 'Status': e.status, 'Hora Entrada': e.hora_entrada || '-', 'Hora Na Rota': e.hora_na_rota || '-', 'Hora Conclusão': e.hora_conclusao || '-', 'Observações': e.observacoes || '-', 'Motivo (se não entregue)': e.motivo_nao_entrega || '-' })); return GRSPerformance.exclusive('dashboard-export', async () => { try { await GRSPerformance.xlsx(); const ws = XLSX.utils.json_to_sheet(dados), wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Dashboard_Entregas'); XLSX.writeFile(wb, `GRS_Dashboard_${new Date().toISOString().split('T')[0]}.xlsx`); } catch (e) { alert(e.message); } }); };
+
+    /* OCORRÊNCIAS */
+    function obterHojeLocalISO() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function obterDataOcorrenciaISO(o) {
+      const data = String(o?.data_lancamento || o?.data || o?.dataLancamento || '').trim();
+      if (/^\d{4}-\d{2}-\d{2}/.test(data)) return data.substring(0, 10);
+      if (/^\d{2}\/\d{2}\/\d{4}$/.test(data)) {
+        const [d, m, a] = data.split('/');
+        return `${a}-${m}-${d}`;
+      }
+      if (o?.id) {
+        const dt = new Date(Number(o.id));
+        if (!Number.isNaN(dt.getTime())) return dt.toISOString().split('T')[0];
+      }
+      return '';
+    }
+
+    function obterNumeroSemanaISO(dataISO) {
+      const [ano, mes, dia] = String(dataISO).split('-').map(Number);
+      const data = new Date(Date.UTC(ano, mes - 1, dia));
+      const diaSemana = data.getUTCDay() || 7;
+      data.setUTCDate(data.getUTCDate() + 4 - diaSemana);
+      const anoISO = data.getUTCFullYear();
+      const inicioAno = new Date(Date.UTC(anoISO, 0, 1));
+      const semana = Math.ceil((((data - inicioAno) / 86400000) + 1) / 7);
+      return `${anoISO}-W${String(semana).padStart(2, '0')}`;
+    }
+
+    function obterSemanaAtual() {
+      return obterNumeroSemanaISO(obterHojeLocalISO());
+    }
+
+    function obterIntervaloSemana(semanaISO) {
+      const partes = String(semanaISO || '').match(/^(\d{4})-W(\d{2})$/);
+      if (!partes) return null;
+      const ano = Number(partes[1]), semana = Number(partes[2]);
+      const jan4 = new Date(Date.UTC(ano, 0, 4));
+      const diaSemana = jan4.getUTCDay() || 7;
+      const segunda = new Date(jan4);
+      segunda.setUTCDate(jan4.getUTCDate() - diaSemana + 1 + (semana - 1) * 7);
+      const domingo = new Date(segunda);
+      domingo.setUTCDate(segunda.getUTCDate() + 6);
+      const iso = d => d.toISOString().split('T')[0];
+      return { inicio: iso(segunda), fim: iso(domingo) };
+    }
+
+    function formatarPeriodoSemana(intervalo) {
+      if (!intervalo) return '--/--/---- até --/--/----';
+      return `${window.formatarDataBr(intervalo.inicio)} até ${window.formatarDataBr(intervalo.fim)}`;
+    }
+
+    window.abrirTelaOcorrencias = function () {
+      document.getElementById('view-dashboard').style.display = 'none';
+      document.getElementById('view-ocorrencias').style.display = 'block';
+      const filtro = document.getElementById('filtro-semana-ocorrencias');
+      if (!filtro.value) filtro.value = obterSemanaAtual();
+      renderizarOcorrenciasSemana();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    window.voltarParaDashboard = function () {
+      document.getElementById('view-ocorrencias').style.display = 'none';
+      document.getElementById('view-dashboard').style.display = 'block';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    window.renderizarOcorrenciasSemana = function () {
+      const filtro = document.getElementById('filtro-semana-ocorrencias');
+      const listaEl = document.getElementById('lista-ocorrencias-semana');
+      const totalEl = document.getElementById('total-ocorrencias-semana');
+      const periodoEl = document.getElementById('periodo-ocorrencias');
+      if (!filtro || !listaEl || !totalEl || !periodoEl) return;
+
+      if (!filtro.value) filtro.value = obterSemanaAtual();
+      const intervalo = obterIntervaloSemana(filtro.value);
+      periodoEl.textContent = formatarPeriodoSemana(intervalo);
+
+      const ocorrencias = (ocorrenciasGlobais || []).filter(o => {
+        if (!o || typeof o !== 'object') return false;
+        const data = obterDataOcorrenciaISO(o);
+        return Boolean(data && intervalo && data >= intervalo.inicio && data <= intervalo.fim);
+      });
+
+      totalEl.textContent = String(ocorrencias.length);
+      listaEl.innerHTML = '';
+
+      if (!ocorrencias.length) {
+        listaEl.innerHTML = '<div class="card shadow-sm border-0"><div class="card-body text-center text-muted py-5">Nenhuma ocorrência lançada nesta semana.</div></div>';
+        return;
+      }
+
+      ocorrencias.forEach(o => {
+        const card = document.createElement('div');
+        card.className = 'card ocorrencia-card shadow-sm';
+
+        const data = obterDataOcorrenciaISO(o);
+        const motoboyNome = String(o.motoboyNome || o.motoboy_nome || (o.motoboy ? (nomesMotoboys[String(o.motoboy)]?.nome || o.motoboy) : '-'));
+        const vendedor = String(o.vendedor ?? '-');
+        const dav = String(o.dav ?? '-');
+        const cliente = String(o.cliente ?? '-');
+        const endereco = String(o.endereco ?? '-');
+        const motivo = String(o.motivo || o.descricao || o.ocorrencia || o.motivo_nao_entrega || '-');
+
+        card.innerHTML = `
         <div class="card-body py-3 px-3">
           <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap">
             <div class="flex-grow-1">
@@ -320,16 +445,17 @@
           </div>
         </div>`;
 
-      listaEl.appendChild(card);
-    });
-  };
+        listaEl.appendChild(card);
+      });
+    };
 
-  document.addEventListener('DOMContentLoaded',()=>{
-    document.getElementById('filtro-semana-ocorrencias').value=obterSemanaAtual();
-    popularSelectMotoboys();
-    filtrarETabela();
-    renderizarOcorrenciasSemana();
-  });
-</script>
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('filtro-semana-ocorrencias').value = obterSemanaAtual();
+      popularSelectMotoboys();
+      filtrarETabela();
+      renderizarOcorrenciasSemana();
+    });
+  </script>
 </body>
+
 </html>

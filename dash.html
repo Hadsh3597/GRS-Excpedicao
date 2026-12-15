@@ -1,14 +1,250 @@
 <!DOCTYPE html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#5f0c16"><title>GRS Expedição | Analytics</title><link rel="icon" type="image/png" href="assets/grs/favicon.png"><script>try{if(localStorage.getItem('grs_tema')==='dark'){document.documentElement.dataset.theme='dark';document.documentElement.dataset.bsTheme='dark'}}catch(e){}</script><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"><link rel="stylesheet" href="paineis.css?v=6"></head>
-<body class="grs-panel-page grs-analytics-page" data-loading="true"><main class="grs-wrap">
-<header class="grs-top"><div class="grs-identity"><a href="https://grs.tec.br/hub" title="Voltar ao Hub"><img src="assets/grs/GRS-EXPED-NEW.png" alt="GRS Expedição"></a><div class="grs-title"><h1>Analytics</h1><p>Inteligência operacional e desempenho da expedição</p></div></div><div class="grs-actions"><span class="grs-sync" id="sync" role="status">Conectando...</span><button type="button" id="tema" class="grs-action">Tema</button><a href="dashboard.html" class="grs-action">Dashboard</a><button class="grs-action primary" type="button" id="exportar" disabled>Exportar XLSX</button></div></header>
-<section class="grs-panel grs-section"><div class="grs-panel-header"><div><h2>Período de análise</h2><p id="periodo" class="grs-hint">Selecione um intervalo</p></div><div class="grs-preset" aria-label="Períodos rápidos"><button class="grs-action" type="button" data-preset="hoje">Hoje</button><button class="grs-action" type="button" data-preset="7dias">7 dias</button><button class="grs-action" type="button" data-preset="esteMes">Este mês</button><button class="grs-action" type="button" data-preset="todos">Tudo</button></div></div><div class="grs-filters grs-analytics-filters"><div class="grs-field"><label for="data-inicio">De</label><input id="data-inicio" type="date" class="form-control"></div><div class="grs-field"><label for="data-fim">Até</label><input id="data-fim" type="date" class="form-control"></div><div class="grs-field"><label for="filtro-motoboy">Entregador</label><select id="filtro-motoboy" class="form-select"><option value="">Todos</option></select></div><div class="grs-field"><label for="filtro-vendedor">Vendedor (pedidos)</label><select id="filtro-vendedor" class="form-select"><option value="">Todos</option></select></div><button type="button" class="grs-action" id="limpar">Limpar</button></div><p id="mensagem" class="grs-notice mb-0" role="status">Aguardando dados...</p></section>
-<section class="grs-section"><div class="grs-section-head"><h2>Desempenho das entregas</h2><span class="grs-hint">Por data da operação / última tentativa</span></div><div class="grs-kpis grs-analytics-kpis">
-<div class="grs-kpi"><span class="grs-label">Pedidos</span><strong id="k-total">—</strong><span class="grs-kpi-sub">DAVs individuais</span></div><div class="grs-kpi" style="--tone:var(--grs-green)"><span class="grs-label">Entregues confirmados</span><strong id="k-entregues">—</strong><span id="k-auto" class="grs-kpi-sub">Encerramentos automáticos: —</span></div><div class="grs-kpi" style="--tone:var(--grs-brand)"><span class="grs-label">Valor dos pedidos</span><strong id="k-valor">—</strong><span id="k-valor-entregue" class="grs-kpi-sub">Valor confirmado: —</span></div><div class="grs-kpi" style="--tone:var(--grs-red)"><span class="grs-label">Não entregues</span><strong id="k-falhas">—</strong><span id="k-abertas" class="grs-kpi-sub">Pendentes / em rota: —</span></div><div class="grs-kpi" style="--tone:var(--grs-green)"><span class="grs-label">Taxa de sucesso</span><strong id="k-taxa">—</strong><span class="grs-kpi-sub">Dos resultados confirmados</span></div></div></section>
-<section class="grs-section"><div class="grs-chart-grid"><article class="grs-panel"><div class="grs-panel-header"><div><h2>Evolução diária</h2><p class="grs-hint">Pedidos por dia da operação</p></div><select class="form-select" id="evolucao-modo" aria-label="Métrica da evolução" style="width:auto"><option value="qtd">Pedidos</option><option value="valor">Valor dos pedidos</option></select></div><div id="evolucao" class="grs-evolution" role="group" aria-label="Evolução diária"></div></article><article class="grs-panel"><div class="grs-panel-header"><div><h2>Situação dos pedidos</h2><p class="grs-hint">Encerramentos automáticos separados</p></div></div><div id="situacoes" class="grs-bars"></div></article></div></section>
-<section class="grs-section" id="viagens-section"><div class="grs-section-head"><div><h2>Saídas e retornos</h2><p class="grs-hint">Saídas registradas no controle de viagens. Não inclui despachos avulsos.</p></div><span id="viagens-cobertura" class="grs-count">Aguardando viagens</span></div><div class="grs-kpis grs-analytics-kpis mb-3"><div class="grs-kpi"><span class="grs-label">Saídas registradas</span><strong id="v-total">—</strong><span class="grs-kpi-sub">Uma viagem = uma saída</span></div><div class="grs-kpi"><span class="grs-label">Pedidos transportados</span><strong id="v-pedidos">—</strong><span class="grs-kpi-sub">Inclui novas tentativas</span></div><div class="grs-kpi"><span class="grs-label">Pedidos por saída</span><strong id="v-media">—</strong><span class="grs-kpi-sub">Média por viagem</span></div><div class="grs-kpi"><span class="grs-label">Tempo médio de viagem</span><strong id="v-tempo">—</strong><span id="v-validas" class="grs-kpi-sub">Viagens encerradas válidas</span></div><div class="grs-kpi" style="--tone:var(--grs-blue)"><span class="grs-label">Viagens abertas</span><strong id="v-abertas">—</strong><span class="grs-kpi-sub">No período selecionado</span></div></div>
-<div class="grs-chart-grid mb-3"><article class="grs-panel"><div class="grs-panel-header"><div><h2>Saídas por entregador</h2><p class="grs-hint">Comparativo do período</p></div></div><div id="viagens-barras" class="grs-bars"></div></article><article class="grs-panel"><div class="grs-panel-header"><div><h2>Produtividade por viagem</h2><p class="grs-hint">Médias apenas das saídas registradas</p></div></div><div class="grs-analysis-table"><table class="table"><thead><tr><th>Entregador</th><th>Saídas</th><th>Pedidos / saída</th><th>Tempo médio</th></tr></thead><tbody id="viagens-resumo"></tbody></table></div></article></div>
-<article class="grs-panel grs-section"><div class="grs-panel-header"><div><h2>Saídas diárias por motoboy</h2><p class="grs-hint">Cada coluna representa uma data de saída registrada.</p></div></div><div id="viagens-evolucao" class="grs-evolution" role="group" aria-label="Saídas diárias por motoboy"></div><div id="viagens-legenda" class="grs-legend"></div><div class="grs-analysis-table mt-3"><table class="table"><thead id="viagens-dias-head"></thead><tbody id="viagens-dias"></tbody><tfoot id="viagens-dias-foot"></tfoot></table></div><p id="viagens-nota" class="grs-hint mt-2"></p></article></section>
-<section class="grs-section"><div class="grs-section-head"><h2>Análise complementar</h2><span class="grs-hint">Distribuição dos pedidos do período</span></div><div class="grs-chart-grid"><article class="grs-panel"><div class="grs-panel-header"><div><h2>Pedidos por entregador</h2><p class="grs-hint">Todos os status</p></div></div><div id="motoboys" class="grs-bars"></div></article><article class="grs-panel"><div class="grs-panel-header"><div><h2>Pedidos por vendedor</h2><p class="grs-hint">10 maiores volumes</p></div></div><div id="vendedores" class="grs-bars"></div></article><article class="grs-panel"><div class="grs-panel-header"><div><h2>Formas de pagamento</h2><p class="grs-hint">Quantidade de pedidos</p></div></div><div id="pagamentos" class="grs-bars"></div></article><article class="grs-panel"><div class="grs-panel-header"><div><h2>Horários de maior volume</h2><p class="grs-hint">Horário de cadastro da tentativa original</p></div></div><div id="horarios" class="grs-bars"></div></article></div></section>
-<section class="grs-panel grs-section"><div class="grs-panel-header"><div><h2>Resumo diário de pedidos</h2><p class="grs-hint">Valores do cadastro, não representa fechamento financeiro.</p></div></div><div class="grs-analysis-table"><table class="table"><thead><tr><th>Data</th><th>Pedidos</th><th>Confirmados</th><th>Automáticos</th><th>Não entregues</th><th>Abertos</th><th>Valor</th></tr></thead><tbody id="dias"></tbody></table></div></section><footer class="grs-footer">GRS LAB · Analytics © 2026</footer></main>
-<script src="historico.js?v=4.4-retornos"></script><script type="module" src="analytics.js?v=6"></script></body></html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="theme-color" content="#5f0c16">
+    <title>GRS Expedição | Analytics</title>
+    <link rel="icon" type="image/png" href="assets/grs/favicon.png">
+    <script>try { if (localStorage.getItem('grs_tema') === 'dark') { document.documentElement.dataset.theme = 'dark'; document.documentElement.dataset.bsTheme = 'dark' } } catch (e) { }</script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="paineis.css?v=6">
+</head>
+
+<body class="grs-panel-page grs-analytics-page" data-loading="true">
+    <main class="grs-wrap">
+        <header class="grs-top">
+            <div class="grs-identity"><a href="https://grs.tec.br/hub" title="Voltar ao Hub"><img
+                        src="assets/grs/GRS-EXPED-NEW.png" alt="GRS Expedição"></a>
+                <div class="grs-title">
+                    <h1>Analytics</h1>
+                    <p>Inteligência operacional e desempenho da expedição</p>
+                </div>
+            </div>
+            <div class="grs-actions"><span class="grs-sync" id="sync" role="status">Conectando...</span><button
+                    type="button" id="tema" class="grs-action">Tema</button><a href="dashboard.html"
+                    class="grs-action">Dashboard</a><button class="grs-action primary" type="button" id="exportar"
+                    disabled>Exportar XLSX</button></div>
+        </header>
+        <section class="grs-panel grs-section">
+            <div class="grs-panel-header">
+                <div>
+                    <h2>Período de análise</h2>
+                    <p id="periodo" class="grs-hint">Selecione um intervalo</p>
+                </div>
+                <div class="grs-preset" aria-label="Períodos rápidos"><button class="grs-action" type="button"
+                        data-preset="hoje">Hoje</button><button class="grs-action" type="button" data-preset="7dias">7
+                        dias</button><button class="grs-action" type="button" data-preset="esteMes">Este
+                        mês</button><button class="grs-action" type="button" data-preset="todos">Tudo</button></div>
+            </div>
+            <div class="grs-filters grs-analytics-filters">
+                <div class="grs-field"><label for="data-inicio">De</label><input id="data-inicio" type="date"
+                        class="form-control"></div>
+                <div class="grs-field"><label for="data-fim">Até</label><input id="data-fim" type="date"
+                        class="form-control"></div>
+                <div class="grs-field"><label for="filtro-motoboy">Entregador</label><select id="filtro-motoboy"
+                        class="form-select">
+                        <option value="">Todos</option>
+                    </select></div>
+                <div class="grs-field"><label for="filtro-vendedor">Vendedor (pedidos)</label><select
+                        id="filtro-vendedor" class="form-select">
+                        <option value="">Todos</option>
+                    </select></div><button type="button" class="grs-action" id="limpar">Limpar</button>
+            </div>
+            <p id="mensagem" class="grs-notice mb-0" role="status">Aguardando dados...</p>
+        </section>
+        <section class="grs-section">
+            <div class="grs-section-head">
+                <h2>Desempenho das entregas</h2><span class="grs-hint">Por data da operação / última tentativa</span>
+            </div>
+            <div class="grs-kpis grs-analytics-kpis">
+                <div class="grs-kpi"><span class="grs-label">Pedidos</span><strong id="k-total">—</strong><span
+                        class="grs-kpi-sub">DAVs individuais</span></div>
+                <div class="grs-kpi" style="--tone:var(--grs-green)"><span class="grs-label">Entregues
+                        confirmados</span><strong id="k-entregues">—</strong><span id="k-auto"
+                        class="grs-kpi-sub">Encerramentos automáticos: —</span></div>
+                <div class="grs-kpi" style="--tone:var(--grs-brand)"><span class="grs-label">Valor dos
+                        pedidos</span><strong id="k-valor">—</strong><span id="k-valor-entregue"
+                        class="grs-kpi-sub">Valor confirmado: —</span></div>
+                <div class="grs-kpi" style="--tone:var(--grs-red)"><span class="grs-label">Não entregues</span><strong
+                        id="k-falhas">—</strong><span id="k-abertas" class="grs-kpi-sub">Pendentes / em rota: —</span>
+                </div>
+                <div class="grs-kpi" style="--tone:var(--grs-green)"><span class="grs-label">Taxa de
+                        sucesso</span><strong id="k-taxa">—</strong><span class="grs-kpi-sub">Dos resultados
+                        confirmados</span></div>
+            </div>
+        </section>
+        <section class="grs-section">
+            <div class="grs-chart-grid">
+                <article class="grs-panel">
+                    <div class="grs-panel-header">
+                        <div>
+                            <h2>Evolução diária</h2>
+                            <p class="grs-hint">Pedidos por dia da operação</p>
+                        </div><select class="form-select" id="evolucao-modo" aria-label="Métrica da evolução"
+                            style="width:auto">
+                            <option value="qtd">Pedidos</option>
+                            <option value="valor">Valor dos pedidos</option>
+                        </select>
+                    </div>
+                    <div id="evolucao" class="grs-evolution" role="group" aria-label="Evolução diária"></div>
+                </article>
+                <article class="grs-panel">
+                    <div class="grs-panel-header">
+                        <div>
+                            <h2>Situação dos pedidos</h2>
+                            <p class="grs-hint">Encerramentos automáticos separados</p>
+                        </div>
+                    </div>
+                    <div id="situacoes" class="grs-bars"></div>
+                </article>
+            </div>
+        </section>
+        <section class="grs-section" id="viagens-section">
+            <div class="grs-section-head">
+                <div>
+                    <h2>Saídas e retornos</h2>
+                    <p class="grs-hint">Saídas registradas no controle de viagens. Não inclui despachos avulsos.</p>
+                </div><span id="viagens-cobertura" class="grs-count">Aguardando viagens</span>
+            </div>
+            <div class="grs-kpis grs-analytics-kpis mb-3">
+                <div class="grs-kpi"><span class="grs-label">Saídas registradas</span><strong
+                        id="v-total">—</strong><span class="grs-kpi-sub">Uma viagem = uma saída</span></div>
+                <div class="grs-kpi"><span class="grs-label">Pedidos transportados</span><strong
+                        id="v-pedidos">—</strong><span class="grs-kpi-sub">Inclui novas tentativas</span></div>
+                <div class="grs-kpi"><span class="grs-label">Pedidos por saída</span><strong
+                        id="v-media">—</strong><span class="grs-kpi-sub">Média por viagem</span></div>
+                <div class="grs-kpi"><span class="grs-label">Tempo médio de viagem</span><strong
+                        id="v-tempo">—</strong><span id="v-validas" class="grs-kpi-sub">Viagens encerradas
+                        válidas</span></div>
+                <div class="grs-kpi" style="--tone:var(--grs-blue)"><span class="grs-label">Viagens
+                        abertas</span><strong id="v-abertas">—</strong><span class="grs-kpi-sub">No período
+                        selecionado</span></div>
+            </div>
+            <div class="grs-chart-grid mb-3">
+                <article class="grs-panel">
+                    <div class="grs-panel-header">
+                        <div>
+                            <h2>Saídas por entregador</h2>
+                            <p class="grs-hint">Comparativo do período</p>
+                        </div>
+                    </div>
+                    <div id="viagens-barras" class="grs-bars"></div>
+                </article>
+                <article class="grs-panel">
+                    <div class="grs-panel-header">
+                        <div>
+                            <h2>Produtividade por viagem</h2>
+                            <p class="grs-hint">Médias apenas das saídas registradas</p>
+                        </div>
+                    </div>
+                    <div class="grs-analysis-table">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Entregador</th>
+                                    <th>Saídas</th>
+                                    <th>Pedidos / saída</th>
+                                    <th>Tempo médio</th>
+                                </tr>
+                            </thead>
+                            <tbody id="viagens-resumo"></tbody>
+                        </table>
+                    </div>
+                </article>
+            </div>
+            <article class="grs-panel grs-section">
+                <div class="grs-panel-header">
+                    <div>
+                        <h2>Saídas diárias por motoboy</h2>
+                        <p class="grs-hint">Cada coluna representa uma data de saída registrada.</p>
+                    </div>
+                </div>
+                <div id="viagens-evolucao" class="grs-evolution" role="group" aria-label="Saídas diárias por motoboy">
+                </div>
+                <div id="viagens-legenda" class="grs-legend"></div>
+                <div class="grs-analysis-table mt-3">
+                    <table class="table">
+                        <thead id="viagens-dias-head"></thead>
+                        <tbody id="viagens-dias"></tbody>
+                        <tfoot id="viagens-dias-foot"></tfoot>
+                    </table>
+                </div>
+                <p id="viagens-nota" class="grs-hint mt-2"></p>
+            </article>
+        </section>
+        <section class="grs-section">
+            <div class="grs-section-head">
+                <h2>Análise complementar</h2><span class="grs-hint">Distribuição dos pedidos do período</span>
+            </div>
+            <div class="grs-chart-grid">
+                <article class="grs-panel">
+                    <div class="grs-panel-header">
+                        <div>
+                            <h2>Pedidos por entregador</h2>
+                            <p class="grs-hint">Todos os status</p>
+                        </div>
+                    </div>
+                    <div id="motoboys" class="grs-bars"></div>
+                </article>
+                <article class="grs-panel">
+                    <div class="grs-panel-header">
+                        <div>
+                            <h2>Pedidos por vendedor</h2>
+                            <p class="grs-hint">10 maiores volumes</p>
+                        </div>
+                    </div>
+                    <div id="vendedores" class="grs-bars"></div>
+                </article>
+                <article class="grs-panel">
+                    <div class="grs-panel-header">
+                        <div>
+                            <h2>Formas de pagamento</h2>
+                            <p class="grs-hint">Quantidade de pedidos</p>
+                        </div>
+                    </div>
+                    <div id="pagamentos" class="grs-bars"></div>
+                </article>
+                <article class="grs-panel">
+                    <div class="grs-panel-header">
+                        <div>
+                            <h2>Horários de maior volume</h2>
+                            <p class="grs-hint">Horário de cadastro da tentativa original</p>
+                        </div>
+                    </div>
+                    <div id="horarios" class="grs-bars"></div>
+                </article>
+            </div>
+        </section>
+        <section class="grs-panel grs-section">
+            <div class="grs-panel-header">
+                <div>
+                    <h2>Resumo diário de pedidos</h2>
+                    <p class="grs-hint">Valores do cadastro, não representa fechamento financeiro.</p>
+                </div>
+            </div>
+            <div class="grs-analysis-table">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Data</th>
+                            <th>Pedidos</th>
+                            <th>Confirmados</th>
+                            <th>Automáticos</th>
+                            <th>Não entregues</th>
+                            <th>Abertos</th>
+                            <th>Valor</th>
+                        </tr>
+                    </thead>
+                    <tbody id="dias"></tbody>
+                </table>
+            </div>
+        </section>
+        <footer class="grs-footer">GRS LAB · Analytics © 2026</footer>
+    </main>
+    <script src="historico.js?v=4.4-retornos"></script>
+    <script type="module" src="analytics.js?v=6"></script>
+</body>
+
+</html>
