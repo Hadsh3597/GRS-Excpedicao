@@ -453,7 +453,23 @@ async function atualizarEntrega(id, acao, opcoes={}, esperado=null, silencioso=f
   const nomes = Object.fromEntries(Object.entries(nomesMotoboys).map(([id,v])=>[id,v.nome]));
   entregasEmAtualizacao.add(entrega.firebaseKey);
   try {
-    const resultado = await ref.transaction(atual=>GRSHistorico.mudar(atual,entrega,acao,{...opcoes,nomes},chave,timestampServidor(),GRSSLA.agora()),undefined,false);
+    // Reverter um despacho vinculado exige alterar os dois nós juntos.
+    // As demais ações continuam com a transação leve no nó da entrega.
+    const voltaParaPendente = acao === "voltar" && entrega.status === "Na Rota";
+    if (voltaParaPendente && entrega.viagem_atual_id) {
+      const modelo = window.GRSViagensModelo;
+      if (!modelo?.retirarDaSaida) throw new Error("Recarregue o GRS para atualizar o controle de saídas.");
+      const resultado = await modelo.transacionar(db.ref(), modelo.retirarDaSaida, {
+        esperado:entrega, eventKey:chave, stamp:timestampServidor(), now:GRSSLA.agora(), nomes
+      });
+      if (!resultado.ok) { if (!silencioso) GRSControle.aviso("Não foi possível voltar a entrega",resultado.erro); return false; }
+      return true;
+    }
+    const resultado = await ref.transaction(atual=>{
+      // Se outra sessão despachou a entrega numa viagem, não deixar vínculo órfão.
+      if (voltaParaPendente && atual && (atual.viagem_atual_id || atual.timestamp_rota !== entrega.timestamp_rota)) return;
+      return GRSHistorico.mudar(atual,entrega,acao,{...opcoes,nomes},chave,timestampServidor(),GRSSLA.agora());
+    },undefined,false);
     if (!resultado.committed) { if(!silencioso) GRSControle.aviso("Entrega alterada","A entrega foi alterada ou esta ação não está mais disponível. Confira a lista e tente novamente."); return false; }
     return true;
   } catch(erro) { if(!silencioso) GRSControle.aviso("Não foi possível atualizar",erro.message); return false; }

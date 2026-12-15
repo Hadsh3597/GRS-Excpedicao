@@ -57,9 +57,26 @@
    v[chave]={motoboy:String(id),nome:String(nomes[id]||''),numero_saida:numero,data,timestamp_saida:stamp,status:'aberta',entregas:membros};
    return {dados:{...raiz,entregas,viagens:v}};
  }
+ // Reversão manual: remover a entrega da composição da saída aberta, sem
+ // apagar seu histórico nem registrar um retorno físico. Uma única transação.
+ function retirarDaSaida(raiz,{esperado,eventKey,stamp,now,nomes}){
+   const k=esperado?.firebaseKey,chave=esperado?.viagem_atual_id;
+   const e=raiz?.entregas?.[k],v=raiz?.viagens?.[chave];
+   if(!k||!chave||!eventKey||!e||esperado.status!=='Na Rota'||e.status!=='Na Rota'||e.viagem_atual_id!==chave||e.timestamp_rota!==esperado.timestamp_rota)return {erro:'A entrega ou a saída mudou. Confira a lista e tente novamente.'};
+   const m=v?.entregas?.[k];
+   if(v?.status==='aberta'&&(String(v.motoboy)!==String(e.motoboy)||(m&&H.tentativa(e)!==m.tentativa)))return {erro:'O vínculo com a saída mudou. Atualize a tela e confira a viagem.'};
+   const n=H.mudar(e,esperado,'voltar',nomesOpts(nomes),eventKey,stamp,now);
+   if(!n||n.status!=='Pendente'||n.viagem_atual_id)return {erro:'Não foi possível voltar a entrega. Nenhuma alteração foi gravada.'};
+   const entregas={...raiz.entregas,[k]:n};
+   // Viagens encerradas são registros históricos; não reescrevê-las.
+   if(v?.status!=='aberta'||!m)return {dados:{...raiz,entregas}};
+   const membros={...v.entregas};delete membros[k];
+   const atualizada={...v,entregas:membros};
+   return {dados:{...raiz,entregas,viagens:{...raiz.viagens,[chave]:atualizada}}};
+ }
  // Inclusão excepcional antes da partida física. Não cria nova saída nem tentativa.
  function podeIncluir(v,entregas,id,now){
-   if(!v||v.status!=='aberta'||String(v.motoboy)!==String(id)||v.data!==dia(now)||!ts(v.timestamp_saida)||now<v.timestamp_saida||!entries(v.entregas).length)return false;
+   if(!v||v.status!=='aberta'||String(v.motoboy)!==String(id)||v.data!==dia(now)||!ts(v.timestamp_saida)||now<v.timestamp_saida)return false;
    return entries(v.entregas).every(([k,m])=>{
      const e=entregas[k];
      if(!e||e.viagem_atual_id!==v.chave||String(e.motoboy)!==String(id)||H.tentativa(e)!==m.tentativa||e.status!=='Na Rota'||H.conferida(e)||!ts(e.timestamp_rota)||e.timestamp_rota>now)return false;
@@ -95,6 +112,7 @@
    const v=raiz?.viagens?.[chave];
    if(!v||v.status!=='aberta'||String(v.motoboy)!==String(id))return {erro:'Esta viagem já foi encerrada ou não está disponível.'};
    if(!ts(v.timestamp_saida)||now<v.timestamp_saida)return {erro:'Horário de saída inválido. Aguarde a sincronização.'};
+   if(JSON.stringify(Object.keys(v.entregas||{}).sort())!==JSON.stringify(Object.keys(decisoes||{}).sort()))return {erro:'A lista de entregas da saída mudou. Reabra o retorno para conferi-la.'};
    const entregas={...(raiz.entregas||{})},resultados={};
    for(const [k,m] of entries(v.entregas)){
      let e=entregas[k];const escolha=decisoes[k];
@@ -169,7 +187,7 @@
      return r.committed?{ok:true}:{erro};
    }finally{clearTimeout(timeout);if(escuta)ref.off('value',escuta);}
  }
- const model={partida,incluir,podeIncluir,retorno,cancelar,corrigir,lista,ativa,dia,transacionar,encerrarAntigasModelo,elegivel};
+ const model={partida,retirarDaSaida,incluir,podeIncluir,retorno,cancelar,corrigir,lista,ativa,dia,transacionar,encerrarAntigasModelo,elegivel};
  root.GRSViagensModelo=model;
  if(typeof document==='undefined')return;
  let dados={},pronto=false,falha=false,ocupado=false,modal;
