@@ -84,7 +84,6 @@ let carregouLancamentos = false;
 let carregouNomesMotoboys = false;
 let indiceConferencia = 0;
 let historicoConferidos = [];
-let vendedorFocusIndex = -1;
 let filaAvisos = [];
 let avisosExibidos = new Set();
 let modalAvisoInstance = null;
@@ -926,6 +925,7 @@ window.salvarDavAberta = async function(event) {
       situacao: "", criado_em: new Date().toISOString()
     });
     elemento("form-dav-aberta").reset();
+    fecharAutocompleteVendedor("dav-aberta-vendedor");
     elemento("dav-aberta-data").value = hojeISO();
     elemento("dav-aberta-comanda").focus();
     exibirToastConfirmacao("✅ DAV aberta adicionada!");
@@ -1116,38 +1116,51 @@ function atualizarVendedoresUI() {
   });
 }
 
-function filtrarVendedores(termo) {
-  const c = elemento("vendedor-autocomplete-list");
-  c.innerHTML=""; vendedorFocusIndex=-1;
+function filtrarVendedores(termo, campoId = "vendedor") {
+  const c = elemento(`${campoId}-autocomplete-list`);
+  if (!c) return;
+  c.innerHTML=""; c.dataset.focusIndex="-1";
   if (!termo.trim()) return c.classList.add("d-none");
   const lista = getVendedores().filter(v=>normalizarTexto(v).startsWith(normalizarTexto(termo)));
   if (!lista.length) return c.classList.add("d-none");
   lista.forEach((nome,i)=>{
     const div=document.createElement("div");
     div.className=`autocomplete-item ${i===0?"active":""}`;
-    div.textContent=nome; div.onclick=()=>selecionarVendedor(nome); c.appendChild(div);
+    div.textContent=nome;
+    if (campoId === "dav-aberta-vendedor") div.onmousedown=e=>e.preventDefault();
+    div.onclick=()=>selecionarVendedor(nome,campoId);
+    c.appendChild(div);
   });
-  vendedorFocusIndex=0; c.classList.remove("d-none");
+  c.dataset.focusIndex="0"; c.classList.remove("d-none");
 }
 
-function selecionarVendedor(nome) {
-  elemento("vendedor").value=nome;
-  fecharAutocompleteVendedor();
+function selecionarVendedor(nome, campoId = "vendedor") {
+  const input=elemento(campoId);
+  if(input && nome != null) input.value=nome;
+  fecharAutocompleteVendedor(campoId);
 }
 
-function fecharAutocompleteVendedor() {
-  const c=elemento("vendedor-autocomplete-list");
-  if(c){c.innerHTML="";c.classList.add("d-none");vendedorFocusIndex=-1;}
+function fecharAutocompleteVendedor(campoId = "vendedor") {
+  const c=elemento(`${campoId}-autocomplete-list`);
+  if(c){c.innerHTML="";c.classList.add("d-none");c.dataset.focusIndex="-1";}
 }
 
-function navegarSugestoesVendedor(event) {
-  const itens=[...document.querySelectorAll("#vendedor-autocomplete-list .autocomplete-item")];
+function navegarSugestoesVendedor(event, campoId = "vendedor") {
+  const c=elemento(`${campoId}-autocomplete-list`);
+  if(!c || c.classList.contains("d-none"))return;
+  const itens=[...c.querySelectorAll(".autocomplete-item")];
   if(!itens.length)return;
-  if(event.key==="ArrowDown"){event.preventDefault();vendedorFocusIndex=(vendedorFocusIndex+1)%itens.length;}
-  else if(event.key==="ArrowUp"){event.preventDefault();vendedorFocusIndex=(vendedorFocusIndex-1+itens.length)%itens.length;}
-  else if(event.key==="Enter"||event.key==="Tab"){event.preventDefault();selecionarVendedor(itens[vendedorFocusIndex]?.textContent);return;}
+  let i=Number(c.dataset.focusIndex)||0;
+  if(event.key==="ArrowDown"){event.preventDefault();i=(i+1)%itens.length;}
+  else if(event.key==="ArrowUp"){event.preventDefault();i=(i-1+itens.length)%itens.length;}
+  else if(event.key==="Escape" && campoId==="dav-aberta-vendedor"){event.preventDefault();fecharAutocompleteVendedor(campoId);return;}
+  else if(event.key==="Enter"||event.key==="Tab"){
+    if(campoId!=="dav-aberta-vendedor" || event.key==="Enter")event.preventDefault();
+    selecionarVendedor(itens[i]?.textContent,campoId);return;
+  }
   else return;
-  itens.forEach((x,i)=>x.classList.toggle("active",i===vendedorFocusIndex));
+  c.dataset.focusIndex=String(i);
+  itens.forEach((x,k)=>x.classList.toggle("active",k===i));
 }
 
 function capitalizarInput(input) {

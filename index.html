@@ -285,6 +285,81 @@
     #modalConfiguracoes .grs-config-footer-hint svg{width:15px;height:15px;flex:0 0 15px}
     #modalConfiguracoes :is(button,input,select):focus-visible{outline:2px solid var(--cfg-accent);outline-offset:2px}
     @media(max-width:600px){#modalConfiguracoes .config-modal-header{padding:14px}#modalConfiguracoes .config-modal-body{padding:12px;min-height:0}#modalConfiguracoes .config-tabs{top:-12px;margin:-12px -12px 12px!important;padding:9px 12px;gap:4px}#modalConfiguracoes .config-tabs .nav-link{padding:8px 10px;font-size:.75rem}#modalConfiguracoes .config-section-heading,#modalConfiguracoes .config-section-content{padding:12px}#modalConfiguracoes .motoboy-config-row{grid-template-columns:30px minmax(0,1fr)}#modalConfiguracoes .motoboy-config-input{grid-column:1/-1}#modalConfiguracoes .config-modal-footer{padding:10px 12px}#modalConfiguracoes .grs-config-footer-hint{max-width:70%}}
+
+    /* DAVs abertas: apresentação isolada. Nenhuma regra de dados ou filtro. */
+    #view-davs-abertas{--dav-accent:#76263d;--dav-neutral:#838b99;--dav-vendedor:#2671cf;--dav-cliente:#b78308;--dav-armario:#238354;--dav-entrega:#7450b9;--dav-cancelar:#bd344b;color:var(--text-color);min-width:0;max-width:100%}
+    html[data-theme="dark"] #view-davs-abertas{--dav-accent:#e5a2b7;--dav-neutral:#8c8399;--dav-vendedor:#71aaff;--dav-cliente:#e7b54d;--dav-armario:#5acb93;--dav-entrega:#b294fa;--dav-cancelar:#f17b88}
+    #view-davs-abertas .grs-dav-heading{display:flex;align-items:center;gap:12px;margin-bottom:17px}
+    #view-davs-abertas .grs-dav-heading-icon{display:grid;place-items:center;flex:0 0 46px;height:46px;background:var(--primary-light);color:var(--dav-accent);border:1px solid var(--border-color);border-radius:11px}
+    #view-davs-abertas .grs-dav-kicker{font-size:.65rem;font-weight:750;text-transform:uppercase;letter-spacing:.1em;color:var(--muted-color)}
+    #view-davs-abertas h2{margin:2px 0 3px;font-size:1.45rem;font-weight:750;letter-spacing:-.025em;color:var(--dav-accent)}
+    #view-davs-abertas .grs-dav-heading p{margin:0;color:var(--muted-color);font-size:.8rem;line-height:1.4}
+    #view-davs-abertas .grs-dav-panel{border:1px solid var(--border-color);border-radius:13px;background:var(--surface);min-width:0;margin-bottom:22px}
+    #view-davs-abertas .grs-dav-panel-heading{padding:13px 17px;border-bottom:1px solid var(--border-color);border-radius:13px 13px 0 0;background:var(--surface-2)}
+    #view-davs-abertas h3{margin:0;font-size:1rem;font-weight:750;letter-spacing:-.01em;color:var(--text-color)}
+    #view-davs-abertas .grs-dav-panel-body{padding:15px 17px 17px}
+    #view-davs-abertas .grs-dav-form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 14px;align-items:end}
+    #view-davs-abertas .grs-dav-field{min-width:0;display:flex;flex-direction:column;gap:4px}
+    #view-davs-abertas .form-label{margin:0!important;font-size:.76rem;font-weight:650;color:var(--text-color)}
+    #view-davs-abertas .form-control,#view-davs-abertas .form-select{min-width:0;max-width:100%;min-height:38px;border:1px solid var(--border-color);border-radius:8px;background-color:var(--input-bg);color:var(--input-text);font-size:.84rem;box-shadow:none}
+    #view-davs-abertas .form-select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23616b78' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.8' d='m2 5 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;background-size:14px 14px;padding-right:32px}
+    #view-davs-abertas .form-control:focus,#view-davs-abertas .form-select:focus{border-color:var(--dav-accent);box-shadow:0 0 0 2px rgba(155,49,80,.15)}
+    #view-davs-abertas .grs-dav-submit{min-height:38px;border-radius:8px;font-size:.85rem;background:var(--primary-color);color:#fff;white-space:normal}
+    #view-davs-abertas .grs-dav-submit:hover{background:var(--primary-hover)}
+    #view-davs-abertas .autocomplete-items{z-index:20;max-height:220px;border:1px solid var(--border-color);border-radius:8px;margin-top:3px;box-shadow:0 5px 16px #0002}
+    #view-davs-abertas .grs-dav-list-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+    #view-davs-abertas #resumo-davs-abertas{font-size:.76rem;margin-top:4px}
+    #view-davs-abertas .grs-dav-export{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px;padding:7px 12px;border:1px solid var(--border-color);border-radius:8px;background:var(--surface);color:var(--text-color);font-weight:650;font-size:.79rem}
+    #view-davs-abertas .grs-dav-export svg{color:var(--dav-armario);flex-shrink:0}
+    #view-davs-abertas .grs-dav-export:hover{border-color:var(--dav-armario);color:var(--dav-armario)}
+    #view-davs-abertas .grs-dav-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:12px 14px;margin-bottom:14px;border:1px solid var(--border-color);border-radius:11px;background:var(--surface)}
+    #view-davs-abertas #lista-davs-abertas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch;margin:0;min-width:0}
+    #view-davs-abertas #lista-davs-abertas>div{width:auto;max-width:100%;min-width:0;padding:0;margin:0}
+    #view-davs-abertas #lista-davs-abertas>.col-12{grid-column:1/-1;background:var(--surface);border:1px dashed var(--border-color);border-radius:11px}
+    #view-davs-abertas .dav-aberta-card{--dav-status:var(--dav-neutral);height:100%;display:flex;flex-direction:column;min-width:0;padding:13px 15px;border:1px solid var(--border-color);border-left:4px solid var(--dav-status);border-radius:11px;background:var(--surface);box-shadow:none;transition:none;color:var(--text-color)}
+    #view-davs-abertas .dav-aberta-card:hover{transform:none;box-shadow:none}
+    #view-davs-abertas .dav-status-vendedor{--dav-status:var(--dav-vendedor)}
+    #view-davs-abertas .dav-status-cliente{--dav-status:var(--dav-cliente)}
+    #view-davs-abertas .dav-status-armario{--dav-status:var(--dav-armario)}
+    #view-davs-abertas .dav-status-entrega{--dav-status:var(--dav-entrega)}
+    #view-davs-abertas .dav-status-cancelar{--dav-status:var(--dav-cancelar)}
+    #view-davs-abertas .dav-aberta-topo{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+    #view-davs-abertas .dav-aberta-topo>div:first-child{min-width:0}
+    #view-davs-abertas .dav-aberta-topo>div:last-child{flex-shrink:0}
+    #view-davs-abertas .dav-aberta-label{font-size:.62rem;letter-spacing:.09em;font-weight:750;color:var(--muted-color)}
+    #view-davs-abertas .dav-aberta-comanda{font-size:1.08rem;font-weight:800;color:var(--dav-accent);overflow-wrap:anywhere;line-height:1.3;margin-top:3px}
+    #view-davs-abertas .dav-status-vendedor .dav-aberta-comanda,#view-davs-abertas .dav-status-cliente .dav-aberta-comanda,#view-davs-abertas .dav-status-armario .dav-aberta-comanda,#view-davs-abertas .dav-status-entrega .dav-aberta-comanda,#view-davs-abertas .dav-status-cancelar .dav-aberta-comanda{color:var(--dav-status)}
+    #view-davs-abertas .dav-aberta-data{font-size:.73rem;color:var(--muted-color);white-space:nowrap;font-variant-numeric:tabular-nums}
+    #view-davs-abertas .dav-aberta-excluir{width:30px;height:30px;flex:0 0 auto;display:grid;place-items:center;border:1px solid transparent;border-radius:7px;background:transparent;color:var(--muted-color);font-size:1.25rem;padding:0;line-height:1}
+    #view-davs-abertas .dav-aberta-excluir:hover,#view-davs-abertas .dav-aberta-excluir:focus-visible{color:var(--dav-cancelar);background:var(--surface-2);border-color:var(--border-color)}
+    #view-davs-abertas .dav-aberta-cliente{margin-top:10px;font-size:.94rem;font-weight:750;line-height:1.4;white-space:normal;overflow:visible;overflow-wrap:anywhere;min-width:0}
+    #view-davs-abertas .dav-aberta-vendedor{margin:3px 0 12px;font-size:.76rem;color:var(--muted-color);line-height:1.4;white-space:normal;overflow-wrap:anywhere}
+    #view-davs-abertas .dav-aberta-rodape{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;padding-top:10px;border-top:1px solid var(--border-color)}
+    #view-davs-abertas .dav-aberta-rodape strong{font-size:1rem;font-weight:750;white-space:nowrap;font-variant-numeric:tabular-nums}
+    #view-davs-abertas .dav-aberta-situacao{flex:1 1 205px;width:auto;min-width:0;max-width:100%;min-height:35px;font-size:.78rem;font-weight:600;border-left:3px solid var(--dav-status)}
+    #view-davs-abertas :is(button,input,select):focus-visible{outline:2px solid var(--dav-accent);outline-offset:2px}
+    html[data-theme="dark"] #view-davs-abertas .form-select{--bs-form-select-bg-img:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23c7b9cf' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3E%3C/svg%3E");background-image:var(--bs-form-select-bg-img)}
+    @media(max-width:700px){
+      #view-davs-abertas .grs-dav-heading{margin-bottom:13px;gap:10px}
+      #view-davs-abertas .grs-dav-heading-icon{flex-basis:42px;height:42px}
+      #view-davs-abertas h2{font-size:1.3rem}
+      #view-davs-abertas .grs-dav-panel{margin-bottom:18px}
+      #view-davs-abertas .grs-dav-panel-heading{padding:12px}
+      #view-davs-abertas .grs-dav-panel-body{padding:12px}
+      #view-davs-abertas .grs-dav-form,#view-davs-abertas .grs-dav-filters,#view-davs-abertas #lista-davs-abertas{grid-template-columns:minmax(0,1fr);gap:9px}
+      #view-davs-abertas .grs-dav-filters{padding:11px;margin-bottom:11px}
+      #view-davs-abertas .form-control,#view-davs-abertas .form-select{min-height:44px;font-size:16px}
+      #view-davs-abertas .grs-dav-submit,#view-davs-abertas .grs-dav-export{min-height:44px}
+      #view-davs-abertas .grs-dav-list-heading{gap:8px}
+      #view-davs-abertas .dav-aberta-card{padding:10px 12px}
+      #view-davs-abertas .dav-aberta-excluir{width:44px;height:44px}
+      #view-davs-abertas .dav-aberta-cliente{margin-top:5px}
+      #view-davs-abertas .dav-aberta-vendedor{margin-bottom:9px}
+      #view-davs-abertas .dav-aberta-situacao{flex-basis:100%;width:100%;font-size:16px;min-height:44px}
+      #view-davs-abertas .dav-aberta-rodape{padding-top:8px;gap:7px}
+      #view-davs-abertas .autocomplete-item{min-height:44px;display:flex;align-items:center}
+    }
+
   </style>
   <link rel="stylesheet" href="grs-notificacoes.css?v=1">
 </head>
@@ -495,62 +570,60 @@
       </div>
 
       <div id="view-davs-abertas" class="d-none">
-        <div class="row g-4">
-          <div class="col-lg-5">
-            <div class="card shadow-sm border-0">
-              <div class="card-header bg-custom-primary text-white fw-bold">📂 Adicionar DAV aberta</div>
-              <div class="card-body bg-white">
-                <form id="form-dav-aberta" onsubmit="salvarDavAberta(event)" autocomplete="off">
-                  <div class="mb-2">
-                    <label class="form-label small mb-1">Comanda</label>
-                    <input type="text" id="dav-aberta-comanda" class="form-control" required placeholder="Ex: 10425">
-                  </div>
-                  <div class="mb-2">
-                    <label class="form-label small mb-1">Cliente</label>
-                    <input type="text" id="dav-aberta-cliente" class="form-control" required placeholder="Ex: Maria Silva" oninput="capitalizarInput(this)">
-                  </div>
-                  <div class="mb-2">
-                    <label class="form-label small mb-1">Vendedor</label>
-                    <input type="text" id="dav-aberta-vendedor" class="form-control" required placeholder="Ex: Carlos" oninput="capitalizarInput(this)">
-                  </div>
-                  <div class="row g-2 mb-3">
-                    <div class="col-sm-6">
-                      <label class="form-label small mb-1">Data</label>
-                      <input type="date" id="dav-aberta-data" class="form-control" required>
-                    </div>
-                    <div class="col-sm-6">
-                      <label class="form-label small mb-1">Valor</label>
-                      <input type="number" id="dav-aberta-valor" class="form-control" required min="0" step="0.01" placeholder="0,00">
-                    </div>
-                  </div>
-                  <button type="submit" class="btn btn-custom-primary w-100 fw-bold">Adicionar DAV aberta</button>
-                </form>
-              </div>
-            </div>
-          </div>
-          <div class="col-lg-7">
-            <div class="d-flex justify-content-between align-items-center mb-2 gap-2 flex-wrap">
-              <div>
-                <h5 class="m-0 fw-bold text-custom-primary">DAV's abertas</h5>
-                <div id="resumo-davs-abertas" class="small text-muted"></div>
-              </div>
-              <div class="d-flex align-items-center gap-2 flex-wrap">
-                <div class="input-group input-group-sm" style="width:auto">
-                  <span class="input-group-text bg-white text-muted fw-bold">👤 Vendedor:</span>
-                  <select id="filtro-vendedor-dav" class="form-select form-select-sm"
-                    style="width:auto" onchange="renderizarDavsAbertas()"></select>
-                </div>
-                <div class="input-group input-group-sm" style="width:auto">
-                  <span class="input-group-text bg-white text-muted fw-bold">🏷️ Situação:</span>
-                  <select id="filtro-situacao-dav" class="form-select form-select-sm"
-                    style="width:auto" onchange="renderizarDavsAbertas()"></select>
-                </div>
-                <button class="btn btn-sm btn-success" onclick="exportarDavsAbertasXLSX()">📊 Exportar XLSX</button>
-              </div>
-            </div>
-            <div id="lista-davs-abertas" class="row g-3"></div>
-          </div>
+        <header class="grs-dav-heading">
+          <span class="grs-dav-heading-icon"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10H3V7Z"/><path d="M3 11h18"/></svg></span>
+          <div><div class="grs-dav-kicker">Financeiro</div><h2>DAVs abertas</h2><p>Controle e acompanhamento de comandas.</p></div>
+        </header>
+        <section class="grs-dav-panel" aria-labelledby="grs-dav-form-title">
+          <div class="grs-dav-panel-heading"><h3 id="grs-dav-form-title">Adicionar DAV aberta</h3></div>
+          <div class="grs-dav-panel-body">
+      <form id="form-dav-aberta" onsubmit="salvarDavAberta(event)" autocomplete="off" class="grs-dav-form">
+        <div class="grs-dav-field">
+          <label class="form-label small mb-1" for="dav-aberta-comanda">Comanda</label>
+          <input type="text" id="dav-aberta-comanda" class="form-control" required placeholder="Ex: 10425">
         </div>
+        <div class="grs-dav-field">
+          <label class="form-label small mb-1" for="dav-aberta-cliente">Cliente</label>
+          <input type="text" id="dav-aberta-cliente" class="form-control" required placeholder="Ex: Maria Silva" oninput="capitalizarInput(this)">
+        </div>
+        <div class="grs-dav-field position-relative">
+          <label class="form-label small mb-1" for="dav-aberta-vendedor">Vendedor</label>
+          <input type="text" id="dav-aberta-vendedor" class="form-control" required placeholder="Ex: Carlos" autocomplete="off"
+            oninput="capitalizarInput(this); filtrarVendedores(this.value, this.id)"
+            onkeydown="navegarSugestoesVendedor(event, this.id)"
+            onblur="fecharAutocompleteVendedor(this.id)">
+          <div id="dav-aberta-vendedor-autocomplete-list" class="autocomplete-items d-none"></div>
+        </div>
+        <div class="grs-dav-field">
+            <label class="form-label small mb-1" for="dav-aberta-data">Data</label>
+            <input type="date" id="dav-aberta-data" class="form-control" required
+              onkeydown="if(event.key === 'Tab' &amp;&amp; !event.ctrlKey &amp;&amp; !event.altKey &amp;&amp; !event.metaKey){event.preventDefault();document.getElementById(event.shiftKey ? 'dav-aberta-vendedor' : 'dav-aberta-valor').focus();}">
+        </div>
+        <div class="grs-dav-field">
+            <label class="form-label small mb-1" for="dav-aberta-valor">Valor</label>
+            <input type="number" id="dav-aberta-valor" class="form-control" required min="0" step="0.01" placeholder="0,00">
+        </div>
+        <button type="submit" class="btn btn-custom-primary w-100 fw-bold grs-dav-submit">Adicionar DAV aberta</button>
+      </form>
+          </div>
+        </section>
+        <section class="grs-dav-list-section" aria-labelledby="grs-dav-list-title">
+          <div class="grs-dav-list-heading">
+            <div><h3 id="grs-dav-list-title">DAVs cadastradas</h3><div id="resumo-davs-abertas" class="small text-muted"></div></div>
+            <button type="button" class="btn btn-sm grs-dav-export" onclick="exportarDavsAbertasXLSX()"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/></svg><span>Exportar XLSX</span></button>
+          </div>
+          <div class="grs-dav-filters">
+            <div class="grs-dav-field">
+              <label class="form-label" for="filtro-vendedor-dav">Vendedor</label>
+              <select id="filtro-vendedor-dav" class="form-select form-select-sm" onchange="renderizarDavsAbertas()"></select>
+            </div>
+            <div class="grs-dav-field">
+              <label class="form-label" for="filtro-situacao-dav">Situação</label>
+              <select id="filtro-situacao-dav" class="form-select form-select-sm" onchange="renderizarDavsAbertas()"></select>
+            </div>
+          </div>
+          <div id="lista-davs-abertas" class="grs-dav-grid"></div>
+        </section>
       </div>
     </main>
   </div>
@@ -817,7 +890,7 @@
   <script src="sla.js?v=5.7-retornos"></script>
   <script src="grs-notificacoes.js?v=1"></script>
   <script src="grs-performance.js?v=1"></script>
-  <script src="app.js?v=46-cleanup"></script>
+  <script src="app.js?v=47-dav-aberta-tab"></script>
   <script src="viagens.js?v=1.4-retornos"></script>
   <script src="controle.js?v=5.8-cleanup"></script>
 <script defer src="portal-local.js?v=1"></script>
