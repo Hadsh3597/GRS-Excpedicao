@@ -1030,6 +1030,11 @@ function renderizarDavsAbertas() {
 
     card.querySelector("select").onchange = event => alterarSituacaoDavAberta(dav.firebaseKey, event.target.value);
     card.querySelector(".dav-aberta-excluir").onclick = () => excluirDavAberta(dav.firebaseKey);
+    if (situacao === "entrega") window.GRSDavConsulta?.ativar(card, dav, () => ({
+      entregas: window.entregasGlobais, pronto: leituraEntregasValida,
+      conectado: GRSControle.conectado(), data: obterDataEntregaISO,
+      formatData: formatarDataCompleta, motoboy: nomeMotoboy, moeda: formatarMoeda
+    }));
     c.appendChild(card);
   });
 }
