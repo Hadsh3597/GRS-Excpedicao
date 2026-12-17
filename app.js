@@ -214,6 +214,7 @@ function atualizarNomesMotoboysUI() {
     }
   });
 
+  window.GRSFolgas?.atualizarNomes();
   renderizarListaMotoboysConfig();
 
   const p = new URLSearchParams(location.search);
@@ -381,6 +382,9 @@ window.salvarEntrega = async function(event) {
   if (!GRSControle.podeCadastrar()) return;
   const dav = valorElemento("dav").trim();
   if (!dav || !valorElemento("vendedor").trim() || !valorElemento("cliente").trim() || !valorElemento("endereco").trim()) { GRSControle.mensagemCadastro("Preencha a DAV, vendedor, cliente e endereço.",true); return; }
+  if (window.GRSFolgas && !GRSFolgas.podeCadastrar(valorElemento("motoboy"))) {
+    GRSControle.mensagemCadastro("Selecione um entregador disponível.",true); return;
+  }
   GRSControle.ocuparCadastro(true);
   const entrega = {
     dav,
@@ -413,6 +417,7 @@ window.salvarEntrega = async function(event) {
     await refNova.set(novo);
     elemento("form-entrega").reset();
     elemento("motoboy").value = "1";
+    window.GRSFolgas?.aplicarCadastro(true);
     elemento("status-geocoding").textContent = "";
     avisosExibidos.clear();
     exibirToastConfirmacao(`✅ DAV #${dav} cadastrada!`);
@@ -1560,7 +1565,8 @@ function lerZonasSalvas() {
 }
 
 function zonasAtivas() {
-  return lerZonasSalvas()?.zonas || zonasPadrao();
+  const folga = window.GRSFolgas?.zonas();
+  return folga ?? (lerZonasSalvas()?.zonas || zonasPadrao());
 }
 
 // ponto = [lon, lat] -> chave da zona (ex.: "DJAVAN") ou null
@@ -1679,6 +1685,7 @@ function renderizarStatusZonas() {
 }
 
 function inicializarConfigZonas() {
+  window.GRSFolgas?.iniciar();
   renderizarStatusZonas();
   inicializarFundoMapa();
   elemento("modalConfiguracoes")?.addEventListener("show.bs.modal", renderizarStatusZonas);
