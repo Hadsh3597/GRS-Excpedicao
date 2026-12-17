@@ -60,7 +60,7 @@
       el.replaceChildren(...items);el.value=id;
     }
     const status=$('grs-folga-situacao');if(status)status.textContent=estado();
-    avisar((storageErro?'Não foi possível salvar a escala neste navegador. ': '')+(id?(perfil(id)?'Folga: '+nomeMotoboy(id):'Mapa de folga indisponível. Confira em Configurações → Zonas.'):''));
+    avisar((storageErro?'Não foi possível salvar a escala neste navegador. ': '')+(id&&!perfil(id)?'Mapa de folga indisponível. Confira em Configurações → Zonas.':''));
   }
   function alterarCadastro(){
     const select=$('motoboy'),temEndereco=!!$('endereco')?.value.trim();
