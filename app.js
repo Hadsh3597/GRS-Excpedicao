@@ -66,6 +66,88 @@ function abrirDetalhesEntrega(e) {
       exibirToastConfirmacao('✅ Entrega atualizada!');return {ok:true};
     }
   });
+  prepararOcorrenciaEntrega(String(e.firebaseKey||e.id));
+}
+
+function dadosOcorrenciaEntrega(chave) {
+  const e=window.entregasGlobais.find(x=>String(x.firebaseKey||x.id)===chave);
+  if(!e) return null;
+  const dados={};
+  for(const campo of ['dav','cliente','vendedor','motoboy','endereco']){
+    dados[campo]=String(e[campo]??'').trim();
+    if(!dados[campo])return null;
+  }
+  dados.motoboyNome=nomeMotoboy(dados.motoboy);
+  return dados;
+}
+
+function prepararOcorrenciaEntrega(chave){
+  const modal=elemento('modalDetalhesEntrega'), rodape=modal?.querySelector('.modal-footer');
+  if(!rodape)return;
+  modal.dataset.ocorrenciaChave=chave;
+  if(rodape.querySelector('#grs-criar-ocorrencia'))return;
+  const fechar=rodape.querySelector('[data-bs-dismiss="modal"]');
+  const corpo=modal.querySelector('#grs-detalhes-corpo'), abas=modal.querySelector('.grs-detalhes-tabs');
+  if(!fechar||!corpo||!abas)return;
+  const criar=document.createElement('button');
+  criar.id='grs-criar-ocorrencia';criar.type='button';criar.className='btn btn-sm btn-custom-primary';
+  criar.textContent='Criar ocorrência';rodape.insertBefore(criar,fechar);
+  const painel=document.createElement('div');painel.className='modal-body';painel.hidden=true;
+  painel.innerHTML=`<h6 class="fw-bold">Criar ocorrência</h6>
+    <div class="grs-info-item mb-3" style="white-space:pre-line;overflow-wrap:anywhere"></div>
+    <label for="grs-oc-motivo" class="form-label fw-bold">Motivo da ocorrência</label>
+    <textarea id="grs-oc-motivo" required class="form-control" rows="4"></textarea>
+    <div class="small mt-2 text-danger" role="alert"></div>`;
+  rodape.before(painel);
+  const motivo=painel.querySelector('textarea'),erro=painel.querySelector('[role="alert"]');
+  const cancelar=document.createElement('button'),salvar=document.createElement('button');
+  cancelar.type=salvar.type='button';
+  cancelar.className='btn btn-sm btn-outline-secondary';cancelar.textContent='Cancelar';
+  salvar.className='btn btn-sm btn-custom-primary';salvar.textContent='Salvar ocorrência';
+  cancelar.hidden=salvar.hidden=true;rodape.append(cancelar,salvar);
+  let dados=null,gravando=false;
+  function alternar(aberto){
+    painel.hidden=cancelar.hidden=salvar.hidden=!aberto;
+    corpo.hidden=abas.hidden=criar.hidden=fechar.hidden=aberto;
+    erro.textContent='';motivo.value='';
+    if(!aberto)dados=null;
+  }
+  function carregar(){
+    dados=dadosOcorrenciaEntrega(modal.dataset.ocorrenciaChave);
+    painel.querySelector('.grs-info-item').textContent=dados?
+      'DAV #'+dados.dav+' · '+dados.cliente+'\nVendedor: '+dados.vendedor+' · Motoboy: '+dados.motoboyNome+'\n'+dados.endereco:
+      'Entrega indisponível ou com dados incompletos.';
+    salvar.disabled=!dados;
+  }
+  criar.onclick=()=>{
+    if(gravando)return;
+    alternar(true);carregar();motivo.focus();
+  };
+  cancelar.onclick=()=>{if(!gravando){alternar(false);criar.focus();}};
+  modal.addEventListener('hide.bs.modal',ev=>{if(gravando)ev.preventDefault();});
+  modal.addEventListener('hidden.bs.modal',()=>alternar(false));
+  salvar.onclick=async()=>{
+    if(gravando||!dados)return;
+    const texto=motivo.value.trim();
+    if(!texto){erro.textContent='Informe o motivo da ocorrência.';motivo.focus();return;}
+    if(!GRSControle.conectado()){erro.textContent='Sem conexão. Tente novamente quando voltar.';return;}
+    if(JSON.stringify(dados)!==JSON.stringify(dadosOcorrenciaEntrega(modal.dataset.ocorrenciaChave))){
+      carregar();erro.textContent='A entrega mudou. Confira os dados antes de salvar.';return;
+    }
+    gravando=salvar.disabled=cancelar.disabled=motivo.disabled=true;
+    salvar.textContent='Salvando…';erro.textContent='';
+    try{
+      await dbRefOcorrencias.push().set({...dados,motivo:texto,id:Date.now(),data:hojeISO(),criado_em:new Date().toISOString()});
+    }catch(e){
+      erro.textContent='Não foi possível salvar. Confira a conexão e tente novamente.';return;
+    }finally{
+      gravando=salvar.disabled=cancelar.disabled=motivo.disabled=false;
+      salvar.textContent='Salvar ocorrência';
+    }
+    const dav=dados.dav;
+    alternar(false);criar.focus();
+    exibirToastConfirmacao('✅ Ocorrência da DAV #'+dav+' registrada!');
+  };
 }
 
 window.entregasGlobais = [];
