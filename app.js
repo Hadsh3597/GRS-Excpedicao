@@ -2242,3 +2242,51 @@ Object.assign(window,{
   salvarNomesMotoboys,buscarEnderecoNoMapa,importarKMLZonas,restaurarZonasPadrao,
   centralizarMapaEndereco,verTodasZonasMapa,salvarFundoMapa
 });
+// Histórico local. Cada módulo pode expor suas próprias alterações por data.
+(function instalarHistoricoConfiguracoes(){
+  const modal=document.getElementById('modalConfiguracoes');
+  const tabs=modal?.querySelector('#config-tabs');
+  const conteudo=modal?.querySelector('.tab-content');
+  if(!tabs||!conteudo||document.getElementById('cfg-alteracoes'))return;
+  const icone='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5M12 7v5l3 2"/></svg>';
+  tabs.insertAdjacentHTML('beforeend','<li class="nav-item" role="presentation"><button class="nav-link" id="cfg-log-tab" data-bs-toggle="pill" data-bs-target="#cfg-alteracoes" type="button" role="tab" aria-controls="cfg-alteracoes" aria-selected="false">'+icone+'Histórico</button></li>');
+  conteudo.insertAdjacentHTML('beforeend','<div class="tab-pane fade" id="cfg-alteracoes" role="tabpanel" aria-labelledby="cfg-log-tab" tabindex="0"><section class="config-section"><div class="config-section-heading"><span class="config-section-icon">'+icone+'</span><div><h6>Histórico de alterações</h6><p>Recursos carregados nesta aba do navegador.</p></div></div><div class="config-section-content" style="font-size:.88rem"></div></section></div>');
+  const lista=conteudo.querySelector('#cfg-alteracoes .config-section-content');
+  const registros=[
+    ['2026-12-22','Histórico de alterações disponível nas Configurações.'],
+    ['2026-12-17','Crie uma ocorrência nos detalhes da entrega com os dados já preenchidos.']
+  ];
+  const h=window.GRSHistorico;
+  if(Array.isArray(h?.alteracoes))registros.push(...h.alteracoes);
+  if(window.GRSFolgas?.zonas&&document.getElementById('grs-folga-config-select')){
+    registros.push(['2026-12-17','Escolha o motoboy de folga e use o mapa KML correspondente.']);
+  }
+  // Reconhecer também a correção distribuída antes da criação deste painel.
+  if(!h?.alteracoes?.length&&h?.podeEncerrarAutomaticamente?.({status:'Pendente',data_lancamento:'2026-12-21'},Date.parse('2026-12-22T12:00:00-03:00'))===false){
+    registros.push(['2026-12-22','A virada do dia mantém as entregas pendentes em aberto.']);
+  }else if(!h?.alteracoes?.length){
+    const aviso=document.createElement('div');
+    aviso.className='alert alert-warning py-2';
+    aviso.textContent='Não foi possível confirmar a mudança nas pendentes. Confira se historico.js foi substituído e recarregue a página com Ctrl + F5.';
+    lista.append(aviso);
+  }
+  let anterior,grupo;
+  for(const [dia,texto] of registros.sort(([a],[b])=>b.localeCompare(a))){
+    if(dia!==anterior){
+      const data=document.createElement('time');
+      data.dateTime=dia;
+      data.textContent=dia.split('-').reverse().join('/');
+      data.className='d-block fw-bold mb-2';
+      data.style.color='var(--cfg-accent)';
+      grupo=document.createElement('ul');
+      grupo.className='ps-3 mb-0';
+      if(anterior)data.classList.add('border-top','pt-3','mt-3');
+      lista.append(data,grupo);
+      anterior=dia;
+    }
+    const item=document.createElement('li');
+    item.textContent=texto;
+    item.className='mb-1';
+    grupo.append(item);
+  }
+})();
