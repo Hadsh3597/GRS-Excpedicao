@@ -730,7 +730,7 @@
     const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const url = h => BASE + h;
     const principais = [{ n: 'Controle de entregas', i: 'package', d: 'Cadastre, despache e acompanhe os pedidos.', h: 'index.html', cta: 'Abrir controle', primary: true }, { n: 'Dashboard de acompanhamento', i: 'dashboard', d: 'Consulte a situação das entregas e os prazos.', h: 'dashboard.html', cta: 'Abrir dashboard' }];
-    const ferramentas = [{ n: 'Avisos', i: 'bell', d: 'Recados da operação', h: 'index.html?view=avisos' }, { n: 'Ocorrências', i: 'alert', d: 'Registrar e consultar ocorrências', h: 'index.html?view=ocorrencias' }, { n: 'Conferência de notas', i: 'clipboard', d: 'Conferir as notas das entregas', h: 'index.html?view=conferencia' }, { n: 'DAVs abertas', i: 'folder', d: 'Consultar DAVs pendentes', h: 'index.html?view=davs-abertas' }, { n: 'Controle de motos', i: 'bike', d: 'Frota e manutenção', h: 'index.html?view=motos' }, { n: 'GRS Analytics', i: 'chart', d: 'Relatórios e gráficos gerenciais', h: 'dash.html' }];
+    const ferramentas = [{ n: 'Avisos', i: 'bell', d: 'Recados da operação', h: 'index.html?view=avisos' }, { n: 'Ocorrências', i: 'alert', d: 'Registrar e consultar ocorrências', h: 'index.html?view=ocorrencias' }, { n: 'Conferência de notas', i: 'clipboard', d: 'Conferir as notas das entregas', h: 'index.html?view=conferencia' }, { n: 'DAVs abertas', i: 'folder', d: 'Consultar DAVs pendentes', h: 'index.html?view=davs-abertas' }, { n: 'Controle de motos', i: 'bike', d: 'Frota e manutenção', h: 'index.html?view=motos' }, { n: 'GRS Analytics', i: 'chart', d: 'Relatórios e gráficos gerenciais', h: 'dash.html' }, { n: 'Analytics de acessos', i: 'chart', d: 'Conexoes simultaneas e historico', h: 'acessos.html' }];
     const MOTOBOYS = [{ id: '1', n: 'Wellington', cor: '#198754', painel: 'motoboy.html' }, { id: '2', n: 'Rogerio', cor: '#0d6efd', painel: 'motoboy.html' }, { id: '3', n: 'Giovane', cor: '#d4a100', painel: 'motoboy.html' }, { id: '4', n: 'Djavan', cor: '#dc3545', painel: 'motoboy.html' }];
     const copy = h => `<button type="button" class="copy" data-copiar="${esc(h)}" aria-label="Copiar link" title="Copiar link">${icon('copy')}</button>`;
     function feature(t) { return `<article class="item feature ${t.primary ? 'primary' : ''}" data-busca="${esc(normalize(t.n + ' ' + t.d))}"><a class="feature-main" href="${url(t.h)}"><span class="feature-icon">${icon(t.i)}</span><div><h3>${t.n}</h3><p>${t.d}</p><span class="feature-cta">${t.cta} ${icon('arrow')}</span></div></a>${copy(t.h)}</article>` }
@@ -770,6 +770,7 @@
       onValue(ref(db, 'entregas'), snap => { registros = Object.values(snap.val() || {}); atualizarContadores() }, () => { registros = null; connection('offline', 'Dados indisponíveis'); atualizarContadores() });
     } catch (e) { connected = false; connection('offline', 'Desconectado'); atualizarContadores(); console.warn('Contadores indisponíveis:', e) }
   </script>
+    <script defer src="grs-presence.js?v=2-docker" data-grs-presence="home"></script>
 </body>
 
 </html>

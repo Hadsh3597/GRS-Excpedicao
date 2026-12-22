@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#5f0c16"><title>GRS Expedição | Acessos</title>
+<link rel="icon" href="assets/grs/favicon.png">
+<script>try{if(localStorage.getItem('grs_tema')==='dark')document.documentElement.dataset.theme='dark';}catch(e){}</script>
+<link rel="stylesheet" href="paineis.css?v=6"><link rel="stylesheet" href="grs-access.css?v=2-docker">
+</head>
+<body class="grs-panel-page">
+<main class="grs-wrap">
+<header class="grs-top">
+<div class="grs-identity"><a href="home.html"><img src="assets/grs/GRS-EXPED-NEW.png" alt="GRS Expedição"></a><div class="grs-title"><h1>Analytics de acessos</h1><p>Presença e atividade no GRS Expedição</p></div></div>
+<div class="grs-actions"><a class="grs-action" href="dash.html">Analytics operacional</a><button class="grs-action" id="theme">Tema</button><button class="grs-action" id="logout" hidden>Sair</button></div>
+</header>
+<p id="status" class="access-status" role="status">Entre para consultar o monitoramento.</p>
+<section id="login" class="grs-panel access-login">
+<h2>Acesso administrativo</h2><p class="grs-hint">Use a chave de acesso configurada no Web Estoque.</p>
+<form id="login-form">
+<label for="password">Chave de acesso</label><input type="password" id="password" autocomplete="current-password" required>
+<label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="remember" style="width:16px;height:16px;margin:0"> Lembrar neste dispositivo por 7 dias</label>
+<p class="grs-hint">Não marque em computadores compartilhados.</p>
+<button class="grs-action primary" type="submit">Entrar</button>
+</form></section>
+<div id="panel" hidden>
+<section class="access-live-grid">
+<div class="grs-panel access-live overall"><div class="access-live-title"><span class="access-dot" id="live-dot"></span> Online agora</div><div class="access-live-number" id="live">—</div><p class="grs-hint">Ativos + ociosos</p></div>
+<div class="grs-panel access-live active"><div class="access-live-title"><span class="access-dot active"></span> Ativos</div><div class="access-live-number" id="active">—</div><p class="grs-hint">Interagiram nos últimos 5 min</p></div>
+<div class="grs-panel access-live idle"><div class="access-live-title"><span class="access-dot idle"></span> Ociosos</div><div class="access-live-number" id="idle">—</div><p class="grs-hint">Conectados, sem interação recente</p></div>
+</section>
+<p class="grs-hint access-sync" id="live-updated">Aguardando dados</p>
+<section class="grs-panel access-filters">
+<div><h2>Histórico de simultaneidade</h2><p class="grs-hint">Horário de São Paulo · selecione as horas analisadas</p></div>
+<div class="access-controls"><label>Período<select id="days"><option value="1">Hoje</option><option value="7">Últimos 7 dias</option><option value="30">Últimos 30 dias</option></select></label><label>Das<input id="from" type="time" value="08:30"></label><label>Até<input id="to" type="time" value="18:30"></label></div>
+</section>
+<section class="access-kpis">
+<div class="grs-kpi"><span class="grs-label">Pico online</span><strong id="max">—</strong><span class="grs-kpi-sub" id="peak-time">—</span></div>
+<div class="grs-kpi" style="--tone:var(--grs-green)"><span class="grs-label">Pico de ativos</span><strong id="active-max">—</strong><span class="grs-kpi-sub" id="active-peak-time">—</span></div>
+<div class="grs-kpi"><span class="grs-label">Mínimo online</span><strong id="min">—</strong><span class="grs-kpi-sub">No horário selecionado</span></div>
+<div class="grs-kpi"><span class="grs-label">Média online</span><strong id="avg">—</strong><span class="grs-kpi-sub">Amostras válidas</span></div>
+<div class="grs-kpi"><span class="grs-label">Navegadores únicos</span><strong id="unique">—</strong><span class="grs-kpi-sub">No período selecionado</span></div>
+<div class="grs-kpi"><span class="grs-label">Permanência média</span><strong id="duration">—</strong><span class="grs-kpi-sub">Sessões encerradas no período (estimativa)</span></div>
+</section>
+<section class="grs-panel access-chart"><h2>Evolução do tráfego</h2><p class="grs-hint" id="chart-hint">Média por intervalo</p>
+<div class="access-legend"><span><i class="legend-online"></i>Online</span><span><i class="legend-active"></i>Ativos</span><span><i class="legend-idle"></i>Ociosos</span></div>
+<canvas id="graph" role="img" aria-label="Gráfico de conexões"></canvas><p class="grs-hint" id="coverage"></p></section>
+<section class="grs-panel access-pages"><h2>Conexões por página agora</h2><div id="pages"></div><p class="grs-hint">Um navegador pode abrir várias páginas. O painel de acessos não entra na contagem.</p></section>
+</div>
+</main>
+<script type="module" src="grs-access-dashboard.js?v=3-session"></script>
+</body>
+</html>
